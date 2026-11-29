@@ -21,7 +21,7 @@
 2. **再练编辑**：Flash、mini.ai、mini.pairs、multicursor.nvim、Smart Paste。
 3. **然后学代码理解与格式化**：LSP、Treesitter、Aerial、Markview。
 4. **再练 Git 与会话**：Gitsigns、Diffview、Auto Session。
-5. **最后按需探索语言辅助和视觉插件**：COBOL、Batch、Contextline、VimQuest、颜色、折叠和状态显示。
+5. **最后按需探索语言辅助和视觉插件**：COBOL、Batch、Dropbar、VimQuest、颜色、折叠和状态显示。
 
 ## 搜索、启动与窗口
 
@@ -58,7 +58,6 @@
 | 插件 | 类型 | 章节 |
 |---|---|---|
 | [hover.nvim](chapters/hover-nvim.md) | 公开 | 统一的悬浮文档窗口 |
-| [noice.nvim](chapters/noice.md) | 公开 | 命令行、消息与确认框浮层 |
 
 ## 阅读与上下文
 
@@ -83,11 +82,13 @@
 | [todo-comments.nvim](chapters/todo-comments.md) | 公开 | TODO 关键字 + 分类侧栏 |
 | [telescope.nvim](chapters/telescope.md) | 公开 | 备用文件搜索与 TODO 列表后端 |
 
-## 界面、颜色和辅助操作
+## 界面、颜色与辅助操作
 
 | 插件 | 类型 | 章节 |
 |---|---|---|
 | [heirline.nvim](chapters/heirline.md) | 公开 | 状态栏和上下文栏 |
+| [dropbar.nvim](chapters/dropbar.md) | 公开 | 语言结构上下文栏 |
+| [noice.nvim](chapters/noice.md) | 公开 | 命令行、消息与确认框浮层 |
 | [which-key.nvim](chapters/which-key.md) | 公开 | 快捷键提示 |
 | [snacks.nvim 缩进线](chapters/indent-guides.md) | 公开 | 缩进参考线与范围线 |
 | [rainbow-delimiters.nvim](chapters/rainbow-delimiters.md) | 公开 | 成对括号着色 |
@@ -99,18 +100,16 @@
 | [ccc.nvim](chapters/ccc.md) | 公开 | 取色与颜色转换 |
 | [smart-paste.nvim](chapters/smart-paste.md) | 公开 | 系统剪贴板和缩进粘贴 |
 
-| [dropbar.nvim](chapters/dropbar.md) | 公开 | 语言结构上下文栏 |
-
-## 自有语言工具
+## 自有插件与定长文件工具
 
 | 插件 | 类型 | 章节 |
-|---|---|
+|---|---|---|
 | [cobol.nvim](chapters/cobol.md) | 自有（公开仓库） | COBOL 导航、格式和辅助 |
 | [batch.nvim](chapters/batch.md) | 自有（公开仓库） | Windows Batch 标签导航和分析 |
 | [VimQuest.nvim](chapters/vimquest.md) | 自有（公开仓库） | 词汇练习 |
 | [position-ruler.nvim](chapters/position-ruler.md) | 自有（公开仓库） | 定长文件的字符列标尺 |
 
-## 管理器、图标和内部依赖
+## 管理器与依赖
 
 | 插件 | 类型 | 章节 |
 |---|---|---|

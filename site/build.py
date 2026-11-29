@@ -129,7 +129,7 @@ CATALOG = [
         ("gitsigns", "gitsigns.nvim", "公开", "Git 行变更与 hunk 操作"),
         ("diffview", "diffview.nvim", "公开", "分支差异与文件历史"),
         ("todo-comments", "todo-comments.nvim", "公开", "TODO 关键字 + 分类侧栏"),
-        ("telescope", "telescope.nvim", "公开", "文件与书签检索"),
+        ("telescope", "telescope.nvim", "公开", "备用文件搜索与 TODO 检索"),
     ]),
     ("界面、颜色与辅助操作", [
         ("heirline", "heirline.nvim", "公开", "底部状态栏"),
@@ -803,8 +803,9 @@ def build_keys(keymaps: list[dict]) -> str:
 
     inner = f"""
 <p class="lede">下表由构建脚本从运行中的 Neovim 导出（<code>nvim_get_keymap</code>），
-不是手抄的清单。按 <kbd>Space</kbd> 后稍停可看 which-key 提示；
-<code>:verbose nmap</code> 可查任意键的最终来源。</p>
+不是手抄的清单；它列出全局映射，不包含 LSP 等功能在特定 buffer 中注册的局部映射。
+按 <kbd>Space</kbd> 后稍停可看 which-key 提示；<code>:verbose nmap</code> 可查当前 buffer 中任意键的最终来源。
+语言相关局部键位见 <a href="plugins/nvim-lspconfig.html">LSP 插件说明</a>。</p>
 <p class="kcount"><b>{len(rows)}</b> 个可用按键 · 按场景分组</p>
 <div class="keygrid">{''.join(blocks)}</div>
 """

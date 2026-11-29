@@ -40,7 +40,7 @@ if mode.current == "daily" then
   -- and extra visual layers from this profile.
   for _, plugin in ipairs({
     "mason-org/mason.nvim", "mason-org/mason-lspconfig.nvim", "neovim/nvim-lspconfig",
-    "stevearc/aerial.nvim", "iamcheyan/cobol.nvim",
+    "stevearc/aerial.nvim", "Bekaboo/dropbar.nvim", "iamcheyan/cobol.nvim",
     "iamcheyan/batch.nvim", "iamcheyan/aws.nvim", "iamcheyan/VimQuest",
     "sindrets/diffview.nvim", "MagicDuck/grug-far.nvim", "nvim-telescope/telescope.nvim",
     "j-hui/fidget.nvim", "lewis6991/hover.nvim", "nvim-treesitter/nvim-treesitter-context",

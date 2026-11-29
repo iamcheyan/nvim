@@ -43,7 +43,7 @@ Lua 的 `gd` 走 LSP。
 ### inlay hints 与折叠
 
 - inlay hints 在服务器支持时自动打开（`textDocument/inlayHint`）。
-- **折叠不交给 LSP**。`foldmethod` 保持 `expr`，由 nvim-ufo 负责。
+- **折叠不交给 LSP**。全局 `foldmethod` 默认是 `indent`；nvim-ufo 接管折叠显示，但 LSP 不会把 `foldmethod` 改成 `expr`。
   两套折叠会互相覆盖，所以配置明确禁止 LSP 改 `foldmethod`。
 
 ## 动手练习

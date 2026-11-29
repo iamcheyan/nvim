@@ -18,15 +18,15 @@
 | 剪切选区 | Visual `<C-x>` | 写入系统剪贴板并删除选区 |
 | 智能粘贴系统剪贴板 | Normal `<C-v>` / `<leader>p`（非 Markdown），Insert `<C-v>`，Visual `<C-v>` | `smart-paste.nvim` 提供；多行内容按目标缩进调整 |
 | 智能缩进 put | `p`、`P`、`gp`、`gP`、`]p`、`[p` | 自动匹配上下文缩进，已修复多余空行缺陷（空行占位自动替换） |
-| 原生 yank | `y`、`yy`、`Y` | 原生 Vim 行为（寄存器与系统剪贴板同步） |
-| 原生删除/修改 | `d`、`c`、`x` 等 | 原生 Vim 行为（内容进寄存器并同步系统剪贴板） |
+| 原生 yank | `y`、`yy`、`Y` | 写入 Vim 无名寄存器；不会自动同步系统剪贴板 |
+| 原生删除/修改 | `d`、`c`、`x` 等 | 写入 Vim 寄存器；不会自动同步系统剪贴板 |
 | 复制路径 | `<leader>yp` / `<leader>yP` / `<leader>yd` | 相对路径、绝对路径、所在目录，写入系统剪贴板 |
 
-`smart-paste.nvim` 未安装或未加载时，它提供的多行智能缩进映射不可用；Neovim 的 `+` 寄存器仍由系统剪贴板适配器处理。
+`smart-paste.nvim` 未安装或未加载时，它提供的多行智能缩进映射不可用；Neovim 的 `+` 寄存器仍由系统剪贴板适配器处理。普通 `p` 优先粘贴 Vim 的无名寄存器；该寄存器为空时，智能粘贴会回退读取系统剪贴板。
 
 ## 跨平台剪贴板适配
 
-配置设置 `clipboard=unnamedplus`，并按可用环境选择剪贴板后端，顺序为：
+配置将 `clipboard` 选项留空，因此普通 yank/delete 使用 Vim 内部寄存器。显式访问 `"+` / `"*` 时，Neovim 使用配置选择的剪贴板后端，顺序为：
 
 1. Wayland：`wl-copy` / `wl-paste`
 2. macOS：`pbcopy`
@@ -46,5 +46,5 @@
 ## 配置位置
 
 - 鼠标、全局剪贴板选项与双击颜色检测：[`lua/config/keymaps.lua`](../../lua/config/keymaps.lua)、[`lua/config/options.lua`](../../lua/config/options.lua)
- - 普通 yank/put：Neovim 内置寄存器映射
+- 普通 yank/put：Neovim 内置寄存器；`clipboard` 选项保持为空
 - 私有智能粘贴：`lua/plugins/smart-paste.lua`

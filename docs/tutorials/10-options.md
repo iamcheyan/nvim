@@ -103,7 +103,7 @@ vim.opt.shortmess:append("c")
 
 | 选项 | 作用 |
 |---|---|
-| `clipboard` | 和系统剪贴板打通 |
+| `clipboard` | 普通 yank / paste 使用内部寄存器；系统剪贴板用显式 `"+` 寄存器 |
 | `mouse` | 鼠标支持 |
 | `undofile` | 撤销历史存盘，重开文件还能撤销 |
 | `backup` / `swapfile` | 备份 / 交换文件 |
