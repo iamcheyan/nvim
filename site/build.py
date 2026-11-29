@@ -244,6 +244,9 @@ def refresh_keymaps() -> list[dict]:
             env={
                 **os.environ,
                 "KEYMAP_DUMP": "/tmp/nvim-keys.tsv",
+                # The public setup defaults to `full`; do not let this host's
+                # saved daily profile omit mappings from the published site.
+                "NVIM_MODE": "full",
                 # stdpath("config") is unreliable here; point at the checkout.
                 "NVIM_DUMP_CONFIG": str(ROOT),
             },

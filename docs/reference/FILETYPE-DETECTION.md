@@ -1,6 +1,6 @@
 # Neovim 大小写不敏感扩展名检测
 
-- **最后更新**：2026-10-03
+- **最后更新**：2026-11-29
 - **相关文件**：`config/nvim/lua/config/options.lua`（唯一入口）
 - **扩展层**：`lua/plugins/cobol.lua` 与自有的独立公开 `batch.nvim` 插件仓库
 
@@ -75,7 +75,7 @@ COBOL 源码、批处理脚本和手写配置文件恰好最常用大写扩展�
 
 1. `ci_pattern(ext)` 把 `"bat"` 展开为 `".*%.[bB][aA][tT]"`，统一处理大小写。
 2. 批量注册 `bat`/`cmd`→`dosbatch`、`cob`/`cbl`/`cobol`/`cpy`→`cobol`、
-   `ini`→`dosini`、`env`→`env`，全部 `priority = -1`。
+   `ini`→`dosini`、`env`→`env`，以及 `conf`/`cnf`/`config` 的内容探测，全部 `priority = -1`。
 3. `conf`/`cnf`/`config` 走 `detect_generic_config`：读取前 120 行，统计 shell
    构造与 `KEY=VALUE` 赋值，据此选择 `sh` / `dosini` / `conf`。
 
@@ -103,8 +103,10 @@ for _, f in ipairs({ "RUN.BAT", "PROG.CBL", "DATA.CPY" }) do
 end
 ```
 
-2026-10-03 实测：大小写矩阵 **43/43** 通过，既有行为回归 **25/25** 通过，
+2026-10-03 历史实测：大小写矩阵 **43/43** 通过，既有行为回归 **25/25** 通过，
 `~/.local/state/nvim/nvim.log` 无报错。
+
+2026-11-29 复核当前配置：扩展名规则与上文一致，通用配置探测仍读取前 120 行，并保持 `priority = -1`。本次复核对照了源码，没有重新运行大小写矩阵或真实文件回归。
 
 ---
 

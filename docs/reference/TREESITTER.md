@@ -1,6 +1,6 @@
 # Neovim Treesitter 配置说明与注意事项
 
-- **最后更新**：2026-09-26
+- **最后更新**：2026-11-29
 - **相关文件**：`config/nvim/lua/plugins/treesitter.lua`（唯一入口）、`config/nvim/lua/plugins/aerial.lua`
 - **适用仓库**：`iamcheyan/nvim`（也作为 dotfiles 子模块使用）
 
@@ -93,7 +93,7 @@ Query error at 74:3. Invalid field name "operator":
 
 ## 五、从 0.10 / `master` 迁移到 0.12+ / `main`
 
-1. 先把该机器 Neovim 升到 **0.12+**（本仓库 `scripts/install/install_nvim.sh` 装最新 release）
+1. 先把该机器 Neovim 升到 **0.12+**（本仓库 `scripts/install-neovim.sh` 安装最新 release）
 2. 拉取本仓库并重建软链：`cd ~/dotfiles && bash dotlink/dotlink link`
 3. `nvim` 内执行 `:Lazy sync`，确认 `nvim-treesitter` 已在 `main`、`textobjects` 也在 `main`
 4. 让 build 步骤跑完（`:Lazy sync` 会自动触发）；若已有旧 parser，确认它执行了 `TS.update()`
@@ -147,9 +147,11 @@ vim.cmd("qa!")
 :lua =#require("nvim-treesitter").get_installed("parsers")
 ```
 
-2026-09-26 切换后的实测结果：`treesitter_filetypes` 列出的 **28 个 filetype 全部 `hl=true`**；
+2026-09-26 切换后的历史实测结果：`treesitter_filetypes` 列出的 **28 个 filetype 全部 `hl=true`**；
 markdown 注入 `bash,lua,markdown_inline`、html 注入 `javascript`、ruby heredoc 注入 `lua`；
 `~/.local/state/nvim/nvim.log` 零报错；`checkhealth` 全 OK。
+
+2026-11-29 复核当前配置：仍要求 Neovim 0.12+、Treesitter 与 textobjects 均使用 `main`；当前配置表含 27 个自动安装 parser、28 个启用 Treesitter 的 filetype。`sh`/`zsh` 映射到 `bash`、`javascriptreact` 映射到 `javascript`、`typescriptreact` 映射到 `tsx`。本次复核对照了源码，没有重新运行 parser 安装或健康检查。
 
 ---
 
