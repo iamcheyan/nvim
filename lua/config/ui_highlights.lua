@@ -93,6 +93,12 @@ local function readable_foreground(bg, ...)
       if ratio >= minimum_text_contrast then return fg, ratio end
     end
   end
+  if type(bg) ~= "number" then return best_fg, best_ratio end
+  if best_ratio < minimum_text_contrast then
+    local black_ratio, white_ratio = contrast_ratio(0x000000, bg), contrast_ratio(0xffffff, bg)
+    if black_ratio >= white_ratio then return 0x000000, black_ratio end
+    return 0xffffff, white_ratio
+  end
   return best_fg, best_ratio
 end
 
@@ -345,6 +351,12 @@ local function tab_palette()
 
   local active = get("TabLineSel")
   local active_bg = theme_scrollbar_accent or title_surfaces.active_bg or active.bg or surface_bg
+  if not integrated and type(active_bg) == "number" and active_bg == surface_bg then
+    -- Some stock schemes (notably `default` and `vim`) give TabLine and
+    -- TabLineSel the same surface. Lift the selected tab toward the text color
+    -- so it remains distinct without imposing a fixed accent on other themes.
+    active_bg = mix_colors(active_bg, normal_fg or active.fg or 0xffffff, 0.22) or active_bg
+  end
   local active_fg = readable_foreground(active_bg, theme_scrollbar_fg, active.fg, normal_fg, normal_bg)
 
   local visible_bg = title_surfaces.inactive_bg or pick_bg("CursorLine", "TabLine", "Normal")
