@@ -1,7 +1,35 @@
 -- Run from the repository with the plugin installed and jq on PATH:
 -- NVIM_MODE=daily nvim --headless -i NONE --cmd 'set rtp^=.' -u init.lua -l tests/json_preview_spec.lua
+-- Cross-session persistence: use the same XDG_STATE_HOME, JSON_PREVIEW_FILE,
+-- and run once with JSON_PREVIEW_PHASE=save, then once with phase=restore.
 assert(vim.fn.exists(':JsonPreview') == 2, 'JsonPreview must be available on demand')
 assert(vim.fn.maparg('<leader>jv', 'n', false, true).desc == 'JSON: Preview in split')
+local function keys(sequence)
+  vim.api.nvim_feedkeys(vim.keycode(sequence), 'xt', false)
+end
+
+if vim.env.JSON_PREVIEW_PHASE then
+  local phase = vim.env.JSON_PREVIEW_PHASE
+  vim.cmd.edit(vim.env.JSON_PREVIEW_FILE)
+  local source_buf = vim.api.nvim_get_current_buf()
+  vim.cmd.JsonPreview()
+  if phase == 'save' then
+    keys('zM')
+    assert(vim.fn.foldclosed(2) == 2, 'fixture root object should be folded before closing')
+    vim.cmd.close()
+  elseif phase == 'restore' then
+    assert(vim.fn.foldclosed(2) == 2, 'fold state should survive closing Neovim and reopening the preview')
+    vim.cmd.close()
+    vim.api.nvim_buf_set_lines(source_buf, 0, -1, false, { '{"outer":{"changed":true}}' })
+    vim.cmd.JsonPreview()
+    assert(vim.fn.foldclosed(2) == -1, 'changed JSON should start with its own expanded fold state')
+    keys('q')
+  else
+    error('unknown JSON preview test phase: ' .. phase)
+  end
+  vim.cmd('qa!')
+  return
+end
 local source = vim.api.nvim_get_current_buf()
 local text = { '{"items":[{"name":"demo"}],"enabled":true}' }
 local function set_lines(lines)
@@ -12,9 +40,6 @@ local function check_source(lines)
 end
 
 set_lines(text)
-local function keys(sequence)
-  vim.api.nvim_feedkeys(vim.keycode(sequence), 'xt', false)
-end
 keys('<leader>jv')
 local preview = vim.api.nvim_get_current_buf()
 assert(preview ~= source and vim.bo.buftype == 'nofile' and vim.bo.filetype == 'json')
