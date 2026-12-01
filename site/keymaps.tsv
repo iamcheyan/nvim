@@ -94,6 +94,8 @@
 <leader>jO	n	Portal: jump forward
 <leader>jc	n	Portal: change list
 <leader>jo	n	Portal: jump back
+<leader>jv	n	JSON: Preview in split
+<leader>jy	n	JSON: Copy path at cursor
 <leader>l	n	Lazy
 <leader>mN	n	Add cursor to previous match
 <leader>mn	n	Add cursor to next match
@@ -346,6 +348,7 @@ zr	n	Fold less
 <leader><Down>	x	Add cursor on next line
 <leader><Up>	x	Add cursor on previous line
 <leader>gY	x	Git Browse (copy)
+<leader>jv	x	JSON: Preview selected lines
 <leader>mN	x	Add cursor to previous match
 <leader>mn	x	Add cursor to next match
 <leader>mq	x	Toggle multicursor mode

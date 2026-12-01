@@ -47,6 +47,7 @@
 | `heirline.nvim` | 启用 | 启用 | 延迟：事件（`VeryLazy`） |
 | `hlchunk.nvim` | **关闭** | 启用 | 延迟：事件（`UIEnter`） |
 | `hover.nvim` | **关闭** | 启用 | 延迟：事件（`LspAttach`） / 快捷键 |
+| `json-kit.nvim` | 启用 | 启用 | 延迟：命令（`JsonPreview`、`JsonCopyPath` 等） / 快捷键 |
 | `lazy.nvim` | 启用 | 启用 | 启动：插件管理器自身 |
 | `markview.nvim` | 启用 | 启用 | 延迟：文件类型（`markdown`、`markdown.mdx`、`quarto`、`rmd`） / 快捷键 |
 | `mason-lspconfig.nvim` | **关闭** | 启用 | 启动 |

@@ -1,6 +1,6 @@
 # Neovim 插件使用书
 
-这本书按当前 `lazy.nvim` 注册结果整理，覆盖 **50 个插件规格，共 48 章**。其中四个依赖库共用一章；Snacks 的缩进线功能另有独立说明章。自有插件使用独立的公开 Git 仓库，在目录中标明。
+这本书按当前 `lazy.nvim` 注册结果整理，覆盖 **51 个插件规格，共 49 章**。其中四个依赖库共用一章；Snacks 的缩进线功能另有独立说明章。自有插件使用独立的公开 Git 仓库，在目录中标明。
 
 [查看日常模式与增强模式的插件和加载条件对照](../guides/EDITOR-MODES.md)。
 
@@ -50,6 +50,7 @@
 | [mini.ai](chapters/mini-ai.md) | 公开 | 代码结构文本对象 |
 | [flash.nvim](chapters/flash.nvim.md) | 公开 | 屏幕内快速定位 |
 | [markview.nvim](chapters/markview.md) | 公开 | Markdown 等文档预览 |
+| [json-kit.nvim](chapters/json-kit.md) | 公开 | 只读 JSON 预览、折叠与字段路径 |
 | [multicursor.nvim](chapters/multicursor.nvim.md) | 公开 | 多光标匹配与批量编辑 |
 | [nvim-ufo](chapters/nvim-ufo.md) | 公开 | 代码折叠 |
 
