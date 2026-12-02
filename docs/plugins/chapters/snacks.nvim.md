@@ -35,6 +35,17 @@
 | `<leader>fh` | 帮助文档 |
 | `<leader>fS` | Treesitter 符号 |
 | `<leader><space>` | 快速找文件 |
+| `<leader>fH` | 搜索历史：文件搜索与内容搜索 |
+
+### 搜索历史
+
+文件搜索（`<leader><space>`、`<leader>ff` 等）和内容搜索（`<leader>/`、`<leader>fg` 等）会在 picker 关闭时自动记住当前查询，按项目分别保存：
+
+- 在 picker 里按 **`<C-r>`**，列出当前 picker 在这个项目里的最近查询；选中后直接填回输入框并重新搜索，不会另外打开一层永久窗口。
+- 在编辑器里按 **`<leader>fH`**，同时列出文件搜索和内容搜索的历史；选中会重新打开对应的 picker，并带上原来的查询。
+- Snacks 自带的 **`<C-Up>` / `<C-Down>`** 仍可逐条前后翻历史。
+
+历史只保存查询文本，每个项目的每类搜索最多 50 条，存放在 Neovim 的 `stdpath("state")/picker_history.json`；删除该文件即可清空。
 
 ### picker 内部按键
 
@@ -45,6 +56,7 @@
 | `Esc` | 关闭 |
 | `Alt-h` / `Ctrl-h` | 切换显示隐藏文件 |
 | `Alt-i` | 切换是否显示被 `.gitignore` 忽略的文件 |
+| `<C-r>` | 打开当前 picker 的搜索历史 |
 
 `Alt-h` 有两个绑定（`<a-h>` 和 `<c-h>`），因为部分终端把 Alt 和 Ctrl 混在一起送。
 

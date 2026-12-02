@@ -345,6 +345,7 @@ return {
           end
         end,
         on_close = function(picker)
+          require("config.picker_history").record_picker(picker)
           local win = picker.main
           if win and vim.api.nvim_win_is_valid(win) and picker._saved_main_winbar ~= nil then
             vim.w[win].dropbar_suspended = nil
@@ -356,6 +357,11 @@ return {
             end
           end
         end,
+        actions = {
+          picker_history = function(picker)
+            require("config.picker_history").show(picker)
+          end,
+        },
         layout = {
           layout = {
             -- Show the editor directly behind the picker.
@@ -366,6 +372,9 @@ return {
             height = 0.8,
             border = "rounded",
             footer = {
+              { " Ctrl+r ", "SnacksPickerFooterKey" },
+              { "History", "SnacksPickerFooterText" },
+              { "  │  ", "SnacksPickerFooterSeparator" },
               { " Alt+h ", "SnacksPickerFooterKey" },
               { "Toggle Hidden", "SnacksPickerFooterText" },
               { "  │  ", "SnacksPickerFooterSeparator" },
@@ -394,6 +403,7 @@ return {
           },
           input = {
             keys = {
+              ["<C-r>"] = { "picker_history", mode = { "i", "n" }, desc = "Search history" },
               ["<a-h>"] = { "toggle_hidden", mode = { "i", "n" } },
               ["<c-h>"] = { "toggle_hidden", mode = { "i", "n" } },
               ["<a-i>"] = { "toggle_ignored", mode = { "i", "n" } },

@@ -60,6 +60,10 @@ map("n", "<leader>fC", function()
   })
 end, { desc = "Browse Neovim Configuration Files" })
 
+map("n", "<leader>fH", function()
+  require("config.picker_history").show_all()
+end, { desc = "Search history" })
+
 map("n", "<leader>fo", function()
   vim.lsp.buf.format({ async = true })
 end, { desc = "Format Current File" })

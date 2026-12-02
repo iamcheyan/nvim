@@ -62,6 +62,7 @@
 <leader>fE	n	Explorer NeoTree (cwd)
 <leader>fF	n	Find Files (Git Root)
 <leader>fG	n	Grep (Git Root)
+<leader>fH	n	Search history
 <leader>fR	n	Resume
 <leader>fS	n	Treesitter Symbols
 <leader>fT	n	Terminal (cwd)
