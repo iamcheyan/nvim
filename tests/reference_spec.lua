@@ -23,7 +23,7 @@ local ok, err = xpcall(function()
   assert(vim.bo.filetype == "python")
   local editor = api.nvim_get_current_win()
   api.nvim_win_set_cursor(0, { 2, 6 })
-  keys("<leader>tR")
+  vim.cmd("ReferenceCreate!") -- exercise the legacy line-level workflow
   assert(api.nvim_buf_get_name(0) == note, "creation should open the note")
   local marker = assert(line(buf, 2):match("^    # REF: docs/reference/src/sample file%.py%.md#ref%-(%x+)$"))
   assert(#marker == 16 and line(buf, 3) == "    return 1")
@@ -158,7 +158,7 @@ local ok, err = xpcall(function()
 
   -- A new reference shares the Markdown file, but gets its own stable anchor.
   api.nvim_win_set_cursor(0, { 5, 4 })
-  vim.cmd.ReferenceCreate()
+  vim.cmd("ReferenceCreate!")
   assert(api.nvim_buf_get_name(0) == note)
   local other = assert(line(buf, 5):match("#ref%-(%x+)$"))
   assert(other ~= marker and vim.fn.search("First reference notes", "nw") > 0)

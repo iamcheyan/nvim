@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix="nvim-reference-mouse-") as temp:
         nvim.command("edit " + nvim.funcs.fnameescape(str(source)))
         editor = nvim.current.window
         editor.cursor = (2, 6)
-        nvim.input(" tR")
+        nvim.command("ReferenceCreate!")
         nvim.exec_lua('''
           assert(vim.bo.filetype == "markdown")
           vim.api.nvim_buf_set_lines(0, -1, -1, false, { "# Example reference" })

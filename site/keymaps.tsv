@@ -124,8 +124,11 @@
 <leader>sr	n	Search/Replace (project)
 <leader>sw	n	Grep Word (Git Root)
 <leader>s|	n	Split Right
+<leader>tB	n	Reference: back to source
+<leader>tC	n	Reference: check links
 <leader>tO	n	Reference: open note
-<leader>tR	n	Reference: create note
+<leader>tR	n	Reference: create function note
+<leader>tS	n	Reference: search project notes
 <leader>ta	n	Todo: list project
 <leader>tb	n	Terminal Bottom
 <leader>td	n	Todo: delete line
@@ -357,6 +360,7 @@ zr	n	Fold less
 <leader>mq	x	Toggle multicursor mode
 <leader>sR	x	Search/Replace selection (current file)
 <leader>sr	x	Search/Replace selection (project)
+<leader>tR	x	Reference: create line note
 #	x	:help v_#-default
 %	x
 *	x	:help v_star-default

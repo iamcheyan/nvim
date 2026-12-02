@@ -75,10 +75,10 @@ local function build_nodes(items, root)
         }
         local note_root = tag == "REF" and (vim.fs.root(file, ".git") or root)
         for _, item in ipairs(by_file[file]) do
-          local title = note_root and require("config.reference").item_title(note_root, item.message, title_cache)
+          local label = note_root and require("config.reference").item_label(note_root, item.message, title_cache)
           file_node.children[#file_node.children + 1] = {
             id = string.format("todo:%s:%s:%d", tag, file, item.lnum),
-            name = string.format("%s  L%d", title or (item.message ~= "" and item.message or item.text), item.lnum),
+            name = string.format("%s  L%d", label or (item.message ~= "" and item.message or item.text), item.lnum),
             type = "todo_entry",
             path = file,
             loaded = true,
