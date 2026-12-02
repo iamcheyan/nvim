@@ -30,10 +30,33 @@ local ok, err = xpcall(function()
   assert(vim.deep_equal(reloaded.list("grep", project), { "needle", "other" }), "history must survive reload")
   history = reloaded
 
+  -- Recent queries are already in the list when the picker opens; no key required.
+  require("snacks").picker.pick("files", { cwd = project })
+  local files_picker
+  assert(vim.wait(2000, function()
+    files_picker = require("snacks").picker.get({ source = "files" })[1]
+    if not files_picker or files_picker:is_active() then return false end
+    for _, item in ipairs(files_picker.finder.items) do
+      if item.history then return true end
+    end
+  end), "files picker must show history immediately")
+  local files_history
+  for _, item in ipairs(files_picker.finder.items) do
+    if item.history then files_history = item; break end
+  end
+  assert(files_history.text == "config", "files history row should carry the query")
+  files_picker.opts.confirm(files_picker, files_history)
+  assert(vim.wait(1000, function() return files_picker.input:get() == "config" end),
+    "confirming a history row must fill the search input")
+  vim.wait(2000, function() return not files_picker:is_active() end)
+  files_picker:close()
+
   require("snacks").picker.pick("grep", { cwd = project })
   assert(vim.wait(2000, function() return #require("snacks").picker.get({ source = "grep" }) > 0 end),
     "grep picker should open")
   local picker = require("snacks").picker.get({ source = "grep" })[1]
+  assert(vim.wait(2000, function() return not picker:is_active() end), "grep results should settle")
+  assert(picker.list:get(1).history == "needle", "grep picker must show the newest query first")
   assert(type(picker.opts.actions.picker_history) == "function", "input action must be registered")
   assert(picker.opts.win.input.keys["<C-R>"], "Ctrl+r must invoke the history picker")
   picker.input:set(nil, "needle")

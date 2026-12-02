@@ -199,8 +199,11 @@ return {
 
             local default_sort = Snacks.picker.config.sort(p_opts)
             p_opts.sort = function(a, b)
-              local a_rank = a.is_current and 1 or (a.is_open and 2 or 3)
-              local b_rank = b.is_current and 1 or (b.is_open and 2 or 3)
+              local function rank(item)
+                return item.is_current and 1 or (item.is_open and 2 or (item.history and 3 or 4))
+              end
+              local a_rank = rank(a)
+              local b_rank = rank(b)
               if a_rank ~= b_rank then
                 return a_rank < b_rank
               end
@@ -231,6 +234,82 @@ return {
       end
 
       patch_files_picker()
+
+      -- Show recent queries at the top of the file and grep pickers without
+      -- requiring another keypress. Selecting one reuses the query in place.
+      local function patch_picker_history()
+        local ok, picker_mod = pcall(require, "snacks.picker")
+        if not ok or not picker_mod or not picker_mod.pick then return end
+        if picker_mod._history_picker_patched then return end
+        picker_mod._history_picker_patched = true
+        local raw_pick = picker_mod.pick
+
+        local function history_finder(source, find)
+          return function(picker_opts, ctx)
+            local result = find(picker_opts, ctx)
+            local entries = {}
+            if ctx.filter:is_empty() then
+              entries = require("config.picker_history").entries(source, ctx:cwd(), 5)
+            end
+            if #entries == 0 then return result end
+            local items = {}
+            for _, query in ipairs(entries) do
+              items[#items + 1] = { text = query, history = query }
+            end
+            if type(result) == "table" then
+              vim.list_extend(items, result)
+              return items
+            elseif type(result) == "function" then
+              return function(cb)
+                for _, item in ipairs(items) do cb(item) end
+                result(cb)
+              end
+            end
+            return items
+          end
+        end
+
+        local function history_confirm(picker, item, action)
+          if item and item.history then
+            if picker.opts.live then
+              picker.input:set(nil, item.history)
+            else
+              picker.input:set(item.history, nil)
+            end
+            picker:find({ refresh = true })
+            vim.api.nvim_set_current_win(picker.input.win.win)
+            vim.cmd.startinsert()
+            return
+          end
+          return require("snacks.picker.actions").jump(picker, item, action)
+        end
+
+        picker_mod.pick = function(source, picker_opts)
+          if not picker_opts and type(source) == "table" then
+            picker_opts, source = source, nil
+          end
+          picker_opts = picker_opts or {}
+          local src = source or picker_opts.source
+          if (src == "files" or src == "grep") and not picker_opts.finder then
+            local base = require("snacks.picker.config").finder(src)
+            local user_format = picker_opts.format
+            picker_opts = vim.tbl_extend("force", {}, picker_opts, {
+              finder = history_finder(src, base),
+              confirm = history_confirm,
+              format = function(item, picker)
+                if item.history then
+                  return { { " ", "SnacksPickerFooterKey" }, { "  " }, { item.history, "SnacksPickerFooterText" } }
+                end
+                local fn = type(user_format) == "string" and (Snacks.picker.format[user_format] or Snacks.picker.format.file)
+                  or user_format or Snacks.picker.format.file
+                return fn(item, picker)
+              end,
+            })
+          end
+          return raw_pick(src, picker_opts)
+        end
+      end
+      patch_picker_history()
 
       -- Center solid badge diagnostic signs by highlighting only the 1-cell glyph,
       -- leaving the trailing column as a standard gutter space instead of stretching
