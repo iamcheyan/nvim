@@ -48,9 +48,9 @@ local function marker_at(buf, row)
   end
 end
 
-local function section(buf, id)
+local function section(lines, id)
   local anchor = '<a id="ref-' .. id .. '"></a>'
-  for row, line in ipairs(api.nvim_buf_get_lines(buf, 0, -1, false)) do
+  for row, line in ipairs(lines) do
     if line == anchor then return row end
   end
 end
@@ -63,29 +63,91 @@ local function show(buf, row)
   vim.cmd("normal! zv")
 end
 
-function M.open_current()
+local function current_reference()
   local buf = api.nvim_get_current_buf()
-  if vim.bo[buf].buftype ~= "" then return false end
+  if vim.bo[buf].buftype ~= "" then return end
   local id, target = marker_at(buf, api.nvim_win_get_cursor(0)[1])
-  if not id then return false end
+  if not id then return end
   local root = location(buf)
-  if not root then return false end
+  if root then return root, target, id end
+end
+
+local function resolve_note(root, target)
   local path = safe_path(root, target)
   local stat = path and vim.uv.fs_stat(path)
-  if not path or (stat and stat.type ~= "file")
-    or (vim.fn.filereadable(path) ~= 1 and vim.fn.bufloaded(path) == 0) then
+  local buf = path and vim.fn.bufnr(path) or -1
+  local loaded = buf > 0 and api.nvim_buf_is_loaded(buf)
+  if not path or (stat and stat.type ~= "file") or (not loaded and vim.fn.filereadable(path) ~= 1) then
     warn("Reference note is missing or its path is a symlink")
-    return true
+    return
   end
-  local note = vim.fn.bufadd(path)
+  return path, loaded and buf or nil
+end
+
+local function find_section(lines, id)
+  local row = section(lines, id)
+  if not row then warn("Reference section not found in the note") end
+  return row
+end
+
+function M.open_current()
+  local root, target, id = current_reference()
+  if not root then return false end
+  local path, note = resolve_note(root, target)
+  if not path then return true end
+  note = note or vim.fn.bufadd(path)
   vim.fn.bufload(note)
-  local row = section(note, id)
-  if not row then
-    warn("Reference section not found in the note")
+  local row = find_section(api.nvim_buf_get_lines(note, 0, -1, false), id)
+  if row then show(note, row + 1) end
+  return true
+end
+
+local function preview(root, target, id)
+  local path, note = resolve_note(root, target)
+  if not path then return true end
+  local ok, lines
+  if note then
+    ok, lines = true, api.nvim_buf_get_lines(note, 0, -1, false)
+  else
+    ok, lines = pcall(vim.fn.readfile, path)
+  end
+  if not ok then
+    warn("Could not read the reference note")
     return true
   end
-  show(note, row + 1)
+  local row = find_section(lines, id)
+  if not row then return true end
+  local contents = {}
+  for i = row + 1, #lines do
+    if lines[i]:match('^<a id="ref%-%x+"></a>$') then break end
+    contents[#contents + 1] = lines[i]
+  end
+  if not table.concat(contents):find("%S") then contents = { "(Empty reference section)" } end
+  local ok_parser, parser = pcall(vim.treesitter.language.add, "markdown")
+  local buf = vim.lsp.util.open_floating_preview(contents, ok_parser and parser and "markdown" or nil, {
+    focus_id = "reference_note_preview",
+    title = " Reference note ",
+    border = "rounded",
+    max_width = 76,
+    max_height = math.max(1, math.min(18, math.floor(vim.o.lines / 2))),
+  })
+  vim.keymap.set("n", "<Esc>", "<cmd>close<cr>", { buffer = buf, silent = true })
   return true
+end
+
+function M.preview_current()
+  if vim.b.neo_tree_source == "todos" then
+    return require("config.neotree_todos").preview_current()
+  end
+  local root, target, id = current_reference()
+  return root ~= nil and preview(root, target, id)
+end
+
+-- Todo scan entries contain the marker payload (and possibly a comment suffix).
+function M.preview_item(root, message)
+  local target, id = message:match("^(docs/reference/.+%.md)#ref%-(%x+)")
+  if id and #id == 16 then return preview(root, target, id) end
+  warn("No reference marker here")
 end
 
 local function clear_return(note)
@@ -137,7 +199,7 @@ function M.create()
     warn("Could not create the reference note directory")
     return false
   end
-  local heading = section(note, id)
+  local heading = section(api.nvim_buf_get_lines(note, 0, -1, false), id)
   if not heading then
     local empty = api.nvim_buf_line_count(note) == 1 and api.nvim_buf_get_lines(note, 0, 1, false)[1] == ""
     local first = empty and 0 or api.nvim_buf_line_count(note)

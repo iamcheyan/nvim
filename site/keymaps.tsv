@@ -222,7 +222,7 @@
 <ScrollWheelRight>	n
 <ScrollWheelUp>	n
 H	n	Prev Buffer
-K	n	Hover or VimQuest hint
+K	n	Preview code reference, show hover, or VimQuest hint
 L	n	Next Buffer
 N	n	Prev Search Result
 P	n	Smart paste before

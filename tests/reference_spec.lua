@@ -17,6 +17,7 @@ end
 
 local ok, err = xpcall(function()
   api.nvim_set_current_dir(root)
+  vim.o.undofile = false
   vim.cmd.edit(vim.fn.fnameescape(source))
   local buf = api.nvim_get_current_buf()
   assert(vim.bo.filetype == "python")
@@ -34,6 +35,60 @@ local ok, err = xpcall(function()
   assert(api.nvim_get_current_win() == editor and vim.deep_equal(api.nvim_win_get_cursor(0), { 3, 6 }))
   assert(vim.fn.filereadable(note) == 1)
 
+  -- Add a second section on disk without loading the note. Hover should show
+  -- only the linked section and leave the normal buffer list/jumplist alone.
+  vim.cmd.bwipeout(vim.fn.bufnr(note))
+  vim.fn.writefile({ "", '<a id="ref-0000000000000000"></a>', "## Unrelated section" }, note, "a")
+  local function check_preview(win, row)
+    local origin = api.nvim_get_current_buf()
+    local before = vim.fn.getjumplist()
+    local cursor = api.nvim_win_get_cursor(win)
+    keys("K")
+    local preview = vim.b[origin].lsp_floating_preview
+    assert(preview and api.nvim_win_is_valid(preview), "K must open a reference preview")
+    local preview_buf = api.nvim_win_get_buf(preview)
+    local text = table.concat(api.nvim_buf_get_lines(preview_buf, 0, -1, false), "\n")
+    assert(text:find("First reference notes.", 1, true) and not text:find("Unrelated section", 1, true))
+    assert(not vim.bo[preview_buf].modifiable)
+    assert(api.nvim_get_current_win() == win and vim.deep_equal(api.nvim_win_get_cursor(win), cursor))
+    assert(vim.deep_equal(vim.fn.getjumplist(), before), "preview must not add a jump")
+    assert(vim.fn.bufexists(note) == 0, "preview must not load the note into the editor")
+    keys("K")
+    assert(api.nvim_get_current_win() == preview, "second K should focus the preview for scrolling")
+    keys("q")
+    assert(api.nvim_get_current_win() == win and not api.nvim_win_is_valid(preview))
+    if row then assert(api.nvim_win_get_cursor(win)[1] == row) end
+  end
+  check_preview(editor, 3)
+  api.nvim_win_set_cursor(0, { 2, 0 })
+  check_preview(editor, 2)
+  local keyword_hits = 0
+  api.nvim_create_user_command("TestKeyword", function() keyword_hits = keyword_hits + 1 end, { nargs = "*" })
+  vim.bo.keywordprg = ":TestKeyword"
+  api.nvim_win_set_cursor(0, { 5, 4 })
+  keys("K")
+  assert(keyword_hits == 1, "K without a REF should still use the configured keywordprg")
+  vim.bo.keywordprg = ""
+  if require("config.mode").current == "full" then
+    require("lazy").load({ plugins = { "VimQuest.nvim" } })
+    api.nvim_win_set_cursor(0, { 3, 6 })
+    check_preview(editor, 3)
+
+    -- Exercise the buffer-local K installed by the real LSP attachment callback
+    -- without requiring a language server or making an external hover request.
+    local hover_hits = 0
+    local saved_hover = package.loaded.hover
+    package.loaded.hover = { open = function() hover_hits = hover_hits + 1 end }
+    vim.lsp.config.basedpyright.on_attach({ server_capabilities = {}, supports_method = function() return false end }, buf)
+    check_preview(editor, 3)
+    assert(hover_hits == 0, "LSP hover must not take over a REF preview")
+    api.nvim_win_set_cursor(0, { 5, 4 })
+    keys("K")
+    assert(hover_hits == 1, "LSP buffers must retain hover away from REF entries")
+    package.loaded.hover = saved_hover
+    vim.keymap.del("n", "K", { buffer = buf })
+  end
+
   vim.cmd.TodoPanel()
   local sidebar_buf = api.nvim_get_current_buf()
   local function find_ref()
@@ -43,6 +98,7 @@ local ok, err = xpcall(function()
   end
   assert(vim.wait(3000, function() return find_ref() ~= nil end), "Todo must show the unsaved REF immediately")
   api.nvim_win_set_cursor(0, { find_ref(), 0 })
+  check_preview(api.nvim_get_current_win(), find_ref())
   keys("<CR>")
   assert(api.nvim_get_current_buf() == buf and api.nvim_win_get_cursor(0)[1] == 2, "Todo must jump to the REF comment")
   api.nvim_win_set_cursor(0, { 3, 6 })
@@ -50,6 +106,15 @@ local ok, err = xpcall(function()
   assert(api.nvim_buf_get_name(0) == note and line(0, 3) == '<a id="ref-' .. marker .. '"></a>')
   keys("<C-o>")
   assert(api.nvim_get_current_buf() == buf and vim.deep_equal(api.nvim_win_get_cursor(0), { 3, 6 }))
+
+  -- If the note is already open, use its current text, even if not saved.
+  local note_buf = vim.fn.bufnr(note)
+  api.nvim_buf_set_lines(note_buf, 4, 5, false, { "Unsaved reference text." })
+  keys("K")
+  local preview = assert(vim.b[buf].lsp_floating_preview)
+  local text = table.concat(api.nvim_buf_get_lines(api.nvim_win_get_buf(preview), 0, -1, false), "\n")
+  assert(text:find("Unsaved reference text.", 1, true), "preview must use edits in the loaded note")
+  api.nvim_win_close(preview, false)
 
   -- A new reference shares the Markdown file, but gets its own stable anchor.
   api.nvim_win_set_cursor(0, { 5, 4 })

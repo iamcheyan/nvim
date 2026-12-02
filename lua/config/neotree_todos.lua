@@ -79,7 +79,7 @@ local function build_nodes(items, root)
             type = "todo_entry",
             path = file,
             loaded = true,
-            extra = { file = file, lnum = item.lnum, tag = tag },
+            extra = { file = file, lnum = item.lnum, tag = tag, message = item.message },
           }
         end
         tag_node.children[#tag_node.children + 1] = file_node
@@ -138,6 +138,16 @@ function M.jump(state, node)
   end
   api.nvim_win_set_cursor(0, { math.min(extra.lnum, api.nvim_buf_line_count(buf)), 0 })
   vim.cmd("normal! zv")
+end
+
+function M.preview_current()
+  local state = manager.get_state(M.name)
+  local node = state.bufnr == api.nvim_get_current_buf() and state.tree and state.tree:get_node()
+  local extra = node and node.extra
+  if not extra or extra.tag ~= "REF" then return false end
+  local root = vim.fs.root(extra.file, ".git") or state.path
+  require("config.reference").preview_item(root, extra.message)
+  return true
 end
 
 ---@param state table

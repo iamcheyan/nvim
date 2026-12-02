@@ -12,6 +12,16 @@ map("n", "gd", function()
   end
 end, { desc = "Open code reference or go to local definition" })
 
+map("n", "K", function()
+  if require("config.reference").preview_current() then return end
+  if #vim.lsp.get_clients({ bufnr = 0, method = "textDocument/hover" }) > 0 then
+    vim.lsp.buf.hover()
+  else
+    local count = vim.v.count
+    vim.cmd.normal({ args = { (count > 0 and tostring(count) or "") .. "K" }, bang = true })
+  end
+end, { desc = "Preview code reference or look up keyword" })
+
 -- Terminal keybindings
 map("n", "<leader>tr", function()
   vim.cmd("vsplit | terminal")

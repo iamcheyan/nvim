@@ -53,13 +53,14 @@ return {
           set("gD", vim.lsp.buf.declaration, "Goto Declaration")
         end
         set("K", function()
+          if require("config.reference").preview_current() then return end
           local ok, hover = pcall(require, "hover")
           if ok then
             hover.open()
           else
             vim.lsp.buf.hover()
           end
-        end, "Hover")
+        end, "Preview code reference or show hover")
         if caps.implementationProvider then
           set("gI", vim.lsp.buf.implementation, "Goto Implementation")
         end
