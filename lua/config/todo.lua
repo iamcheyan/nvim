@@ -317,7 +317,10 @@ function M.setup(opts)
 
   local group = api.nvim_create_augroup("TodoKeywords", { clear = true })
 
-  local function debounce_refresh()
+  local function debounce_refresh(ev)
+    -- Rendering the focused Todo sidebar emits TextChanged in its scratch
+    -- buffer. Rescanning in response would redraw the sidebar again.
+    if vim.bo[ev.buf].buftype ~= "" then return end
     vim.defer_fn(function()
       M.cache = {}
       api.nvim_exec_autocmds("User", { pattern = "TodoSidebarRefresh" })
