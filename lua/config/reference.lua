@@ -48,6 +48,16 @@ local function marker_at(buf, row)
   end
 end
 
+local function anchor_id(line)
+  local id = line:match('^<a id="ref%-(%x+)"></a>$')
+  if id and #id == 16 then return id end
+end
+
+local function item_reference(message)
+  local target, id = (message or ""):match("^(docs/reference/.+%.md)#ref%-(%x+)")
+  if id and #id == 16 then return target, id end
+end
+
 local function section(lines, id)
   local anchor = '<a id="ref-' .. id .. '"></a>'
   for row, line in ipairs(lines) do
@@ -72,16 +82,65 @@ local function current_reference()
   if root then return root, target, id end
 end
 
-local function resolve_note(root, target)
+local function resolve_note(root, target, quiet)
   local path = safe_path(root, target)
   local stat = path and vim.uv.fs_stat(path)
   local buf = path and vim.fn.bufnr(path) or -1
   local loaded = buf > 0 and api.nvim_buf_is_loaded(buf)
   if not path or (stat and stat.type ~= "file") or (not loaded and vim.fn.filereadable(path) ~= 1) then
-    warn("Reference note is missing or its path is a symlink")
+    if not quiet then warn("Reference note is missing or its path is a symlink") end
     return
   end
   return path, loaded and buf or nil
+end
+
+local function note_lines(path, buf)
+  if buf then return api.nvim_buf_get_lines(buf, 0, -1, false) end
+  local ok, lines = pcall(vim.fn.readfile, path)
+  if ok then return lines end
+end
+
+local function note_titles(lines)
+  local titles = {}
+  local id, fence
+  for _, line in ipairs(lines) do
+    local indent, text = line:match("^( *)(.*)$")
+    if #indent < 4 then
+      local ticks, tail = text:match("^(`+)(.*)$")
+      if not ticks then ticks, tail = text:match("^(~+)(.*)$") end
+      if fence then
+        if ticks and ticks:sub(1, 1) == fence:sub(1, 1) and #ticks >= #fence and not tail:find("%S") then
+          fence = nil
+        end
+      elseif ticks and #ticks >= 3 and (ticks:sub(1, 1) == "~" or not tail:find("`", 1, true)) then
+        fence = ticks
+      else
+        local anchor = anchor_id(line)
+        if anchor then
+          id = anchor
+        elseif id and not titles[id] then
+          local title = text:match("^#[ \t]+(.*)$")
+          title = title and vim.trim(title:gsub("[ \t]+#+[ \t]*$", ""))
+          if title and title ~= "" and not title:match("^#+$") then titles[id] = title end
+        end
+      end
+    end
+  end
+  return titles
+end
+
+-- The sidebar supplies a fresh cache per render, so notes shared by several
+-- REF entries are read once and edits are visible on the next refresh.
+function M.item_title(root, message, cache)
+  local target, id = item_reference(message)
+  if not target then return end
+  local key = root .. "\0" .. target
+  if not cache[key] then
+    local path, buf = resolve_note(root, target, true)
+    local lines = path and note_lines(path, buf)
+    cache[key] = lines and note_titles(lines) or {}
+  end
+  return cache[key][id]
 end
 
 local function find_section(lines, id)
@@ -105,13 +164,8 @@ end
 local function preview(root, target, id)
   local path, note = resolve_note(root, target)
   if not path then return true end
-  local ok, lines
-  if note then
-    ok, lines = true, api.nvim_buf_get_lines(note, 0, -1, false)
-  else
-    ok, lines = pcall(vim.fn.readfile, path)
-  end
-  if not ok then
+  local lines = note_lines(path, note)
+  if not lines then
     warn("Could not read the reference note")
     return true
   end
@@ -119,7 +173,7 @@ local function preview(root, target, id)
   if not row then return true end
   local contents = {}
   for i = row + 1, #lines do
-    if lines[i]:match('^<a id="ref%-%x+"></a>$') then break end
+    if anchor_id(lines[i]) then break end
     contents[#contents + 1] = lines[i]
   end
   if not table.concat(contents):find("%S") then contents = { "(Empty reference section)" } end
@@ -145,8 +199,8 @@ end
 
 -- Todo scan entries contain the marker payload (and possibly a comment suffix).
 function M.preview_item(root, message)
-  local target, id = message:match("^(docs/reference/.+%.md)#ref%-(%x+)")
-  if id and #id == 16 then return preview(root, target, id) end
+  local target, id = item_reference(message)
+  if target then return preview(root, target, id) end
   warn("No reference marker here")
 end
 

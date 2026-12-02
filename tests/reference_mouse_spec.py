@@ -18,24 +18,37 @@ with tempfile.TemporaryDirectory(prefix="nvim-reference-mouse-") as temp:
         editor = nvim.current.window
         editor.cursor = (2, 6)
         nvim.input(" tR")
-        nvim.exec_lua('assert(vim.bo.filetype == "markdown")')
+        nvim.exec_lua('''
+          assert(vim.bo.filetype == "markdown")
+          vim.api.nvim_buf_set_lines(0, -1, -1, false, { "# Example reference" })
+        ''')
         nvim.command("write")
         nvim.exec_lua('assert(vim.wait(1500, function() return vim.bo.filetype == "python" end))')
         nvim.command("Neotree show todos left")
         hit = nvim.exec_lua('''
           local editor = ...
           local api = vim.api
-          local win, row
+          local win, row, tick, stable_since
+          -- The save queues a refresh after 300ms. Let it settle before
+          -- calculating screen coordinates for the simulated mouse press.
           assert(vim.wait(3000, function()
             for _, candidate in ipairs(api.nvim_tabpage_list_wins(0)) do
               local buf = api.nvim_win_get_buf(candidate)
               if vim.b[buf].neo_tree_source == 'todos' then
                 for i, line in ipairs(api.nvim_buf_get_lines(buf, 0, -1, false)) do
-                  if line:find('#ref-', 1, true) then win, row = candidate, i; return true end
+                  if line:find('Example reference  L2', 1, true) then
+                    local changedtick = api.nvim_buf_get_changedtick(buf)
+                    local now = vim.uv.now()
+                    if win ~= candidate or row ~= i or tick ~= changedtick then
+                      win, row, tick, stable_since = candidate, i, changedtick, now
+                    end
+                    return now - stable_since >= 400
+                  end
                 end
               end
             end
-          end), 'Todo sidebar did not display the REF entry')
+            stable_since, tick = nil, nil
+          end, 20), 'Todo sidebar did not display a stable titled REF entry')
           api.nvim_set_current_win(editor)
           vim.cmd.redraw()
           local pos = vim.fn.screenpos(win, row, 3)

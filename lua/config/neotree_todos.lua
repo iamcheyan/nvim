@@ -26,6 +26,7 @@ local function build_nodes(items, root)
   end
 
   local nodes = {}
+  local title_cache = {}
   local order = vim.deepcopy(todo().keywords)
   for tag in pairs(by_tag) do
     if not vim.tbl_contains(order, tag) then
@@ -72,10 +73,12 @@ local function build_nodes(items, root)
           extra = { file = file, lnum = by_file[file][1].lnum },
           children = {},
         }
+        local note_root = tag == "REF" and (vim.fs.root(file, ".git") or root)
         for _, item in ipairs(by_file[file]) do
+          local title = note_root and require("config.reference").item_title(note_root, item.message, title_cache)
           file_node.children[#file_node.children + 1] = {
             id = string.format("todo:%s:%s:%d", tag, file, item.lnum),
-            name = string.format("%s  L%d", item.message ~= "" and item.message or item.text, item.lnum),
+            name = string.format("%s  L%d", title or (item.message ~= "" and item.message or item.text), item.lnum),
             type = "todo_entry",
             path = file,
             loaded = true,

@@ -97,11 +97,51 @@ local ok, err = xpcall(function()
     end
   end
   assert(vim.wait(3000, function() return find_ref() ~= nil end), "Todo must show the unsaved REF immediately")
+  local sidebar = api.nvim_get_current_win()
   api.nvim_win_set_cursor(0, { find_ref(), 0 })
-  check_preview(api.nvim_get_current_win(), find_ref())
+  check_preview(sidebar, find_ref())
   keys("<CR>")
   assert(api.nvim_get_current_buf() == buf and api.nvim_win_get_cursor(0)[1] == 2, "Todo must jump to the REF comment")
-  api.nvim_win_set_cursor(0, { 3, 6 })
+
+  local function sidebar_contains(text)
+    return table.concat(api.nvim_buf_get_lines(sidebar_buf, 0, -1, false), "\n"):find(text, 1, true) ~= nil
+  end
+  local function save_title(lines)
+    api.nvim_set_current_win(editor)
+    api.nvim_win_set_cursor(editor, { 3, 6 })
+    keys("gd")
+    assert(api.nvim_buf_get_name(0) == note)
+    vim.list_extend(lines, { "", '<a id="ref-0000000000000000"></a>', "# Another reference" })
+    api.nvim_buf_set_lines(0, 4, -1, false, lines)
+    vim.cmd("silent write")
+  end
+  -- Each entry uses only its own section, not the file's heading, the template
+  -- heading, a code example, or a different REF's heading in the same file.
+  save_title({ "```sh", "# not a title", "```", "# 计算含税金额", "First reference notes." })
+  assert(vim.wait(3000, function() return sidebar_contains("计算含税金额  L2") end), "saving a title must update Todo")
+  assert(not find_ref() and not sidebar_contains("Another reference"))
+  local titled_row
+  for row, text in ipairs(api.nvim_buf_get_lines(sidebar_buf, 0, -1, false)) do
+    if text:find("计算含税金额  L2", 1, true) then titled_row = row; break end
+  end
+  api.nvim_set_current_win(sidebar)
+  api.nvim_win_set_cursor(sidebar, { assert(titled_row), 0 })
+  keys("K")
+  local titled_preview = assert(vim.b[sidebar_buf].lsp_floating_preview)
+  assert(vim.deep_equal(api.nvim_win_get_cursor(sidebar), { titled_row, 0 }))
+  api.nvim_win_close(titled_preview, false)
+  keys("<CR>")
+  assert(api.nvim_get_current_buf() == buf and api.nvim_win_get_cursor(0)[1] == 2,
+    "a titled entry must still jump to its REF comment")
+  save_title({ "# 金额计算规则 ##", "First reference notes." })
+  assert(vim.wait(3000, function() return sidebar_contains("金额计算规则  L2") end), "renaming a title must update Todo")
+  save_title({ "", "First reference notes." })
+  assert(vim.wait(3000, function() return find_ref() ~= nil end), "removing the title must restore the original label")
+  assert(not sidebar_contains("金额计算规则") and not sidebar_contains("Another reference"),
+    "a missing title must not use an old title or the next section's title")
+  api.nvim_set_current_win(editor)
+  vim.cmd.buffer(buf)
+  api.nvim_win_set_cursor(editor, { 3, 6 })
   keys("gd")
   assert(api.nvim_buf_get_name(0) == note and line(0, 3) == '<a id="ref-' .. marker .. '"></a>')
   keys("<C-o>")
