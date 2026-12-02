@@ -69,7 +69,7 @@ Markdown、Quarto、R Markdown 预览渲染。打开对应文件后默认附着�
 
 ### todo-comments.nvim（公开）
 
-代码待办：注释里的 `TODO`、`HACK`、`WARN`、`PERF`、`NOTE`、`TEST` 会被着色并加 sign，与上游关键字一致（不含 BOOKMARK/FIXME）。`<leader>tt/th/tw/tp/tn/ts` 在光标上方插入对应注释并进入插入模式，`<leader>td` 删除当前行；`<leader>ta` 打开项目全部（优先 Snacks picker），`<leader>tf` 只看当前 buffer，`<leader>to` 打开侧栏 Todo 标签（按类型分组、显示文件/摘要/行号，回车跳转），`]t`/`[t` 上下跳。侧栏在保存、切 buffer、编辑和 Git checkout 时自动刷新，扫描异步且有缓存。
+代码待办：注释里的 `TODO`、`HACK`、`WARN`、`PERF`、`NOTE`、`TEST` 会被着色并加 sign，（不含 BOOKMARK/FIXME）。`<leader>tt/th/tw/tp/tn/ts` 在光标上方插入对应注释并进入插入模式，`<leader>td` 删除当前行；`<leader>ta` 打开项目全部（优先 Snacks picker），`<leader>tf` 只看当前 buffer，`<leader>to` 打开侧栏 Todo 标签（按类型分组、显示文件/摘要/行号，回车跳转），`]t`/`[t` 上下跳。侧栏在保存、切 buffer、编辑和 Git checkout 时自动刷新，扫描异步且有缓存。要为某行代码添加 Markdown 参考笔记，按 `<leader>tR`；保存笔记后会返回源码，Todo 侧栏也会显示 `REF` 条目。详见 [Todo 插件手册](../plugins/chapters/todo-comments.md)。
 
 ## 编程、补全与文本编辑
 

@@ -1,12 +1,11 @@
 -- Todo keywords (todo-comments.nvim) with insert / delete / list / sidebar glue.
--- The keywords are exactly the ones todo-comments.nvim ships with; nothing is
--- stored outside the source comments.
+-- REF extends the normal keywords with links to Markdown notes.
 local M = {}
 
 local api = vim.api
 local uv = vim.uv or vim.loop
 
-M.keywords = { "TODO", "HACK", "WARN", "PERF", "NOTE", "TEST" }
+M.keywords = { "TODO", "HACK", "WARN", "PERF", "NOTE", "TEST", "REF" }
 
 -- Nerd Font icons used by the sidebar (override with M.setup({ icons = {...} }))
 M.icons = {
@@ -16,6 +15,7 @@ M.icons = {
   PERF = "󰒡",
   NOTE = "󰋼",
   TEST = "󰙨",
+  REF = "󰈙",
 }
 
 M.cache = {}
@@ -59,6 +59,10 @@ end
 ---@param tag string
 function M.add(tag)
   tag = tag or "TODO"
+  if tag == "REF" then
+    require("config.reference").create()
+    return
+  end
   if not vim.tbl_contains(M.keywords, tag) then
     vim.notify("Unknown todo keyword: " .. tag, vim.log.levels.ERROR)
     return
@@ -127,6 +131,28 @@ function M.buffer_items(bufnr)
   return items
 end
 
+-- A new REF is visible in the sidebar even before the user saves the source.
+-- Overlay only references, keeping the other keywords on the existing rg path.
+local function with_live_references(root, items)
+  local live = {}
+  for _, buf in ipairs(api.nvim_list_bufs()) do
+    if api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == "" and vim.bo[buf].modified then
+      local name = api.nvim_buf_get_name(buf)
+      if name ~= "" and vim.fs.relpath(root, name) then
+        live[name] = vim.tbl_filter(function(item) return item.tag == "REF" end, M.buffer_items(buf))
+      end
+    end
+  end
+  if not next(live) then return items end
+  local merged = vim.tbl_filter(function(item)
+    return item.tag ~= "REF" or not live[vim.fs.normalize(item.filename)]
+  end, items)
+  for _, references in pairs(live) do
+    vim.list_extend(merged, references)
+  end
+  return merged
+end
+
 ---Async project scan with a short-lived cache (avoids rescans on every redraw).
 ---@param root string
 ---@param callback fun(items: table[])
@@ -137,7 +163,7 @@ function M.scan(root, callback, opts)
   local cached = M.cache[root]
   local ttl = opts.ttl or 800
   if cached and (uv.now() - cached.at) < ttl then
-    callback(cached.items)
+    callback(with_live_references(root, cached.items))
     return
   end
   local generation = M.generation
@@ -159,7 +185,7 @@ function M.scan(root, callback, opts)
       return
     end
     M.cache[root] = { items = items, at = uv.now() }
-    callback(items)
+    callback(with_live_references(root, items))
   end, {
     cwd = root,
     keywords = table.concat(M.keywords, ","),

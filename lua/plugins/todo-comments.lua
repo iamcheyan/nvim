@@ -5,7 +5,7 @@ return {
     "folke/todo-comments.nvim",
     event = { "BufReadPost", "BufNewFile" },
     dependencies = { "nvim-lua/plenary.nvim" },
-    cmd = { "TodoTelescope", "TodoQuickFix", "TodoLocList", "TodoTrouble" },
+    cmd = { "TodoTelescope", "TodoQuickFix", "TodoLocList", "TodoTrouble", "ReferenceCreate", "ReferenceOpen" },
     keys = {
       { "<leader>tt", function() require("config.todo").add("TODO") end, desc = "Todo: insert TODO" },
       { "<leader>th", function() require("config.todo").add("HACK") end, desc = "Todo: insert HACK" },
@@ -16,6 +16,8 @@ return {
       { "<leader>ta", function() require("config.todo").list_project() end, desc = "Todo: list project" },
       { "<leader>tf", function() require("config.todo").list_buffer() end, desc = "Todo: list buffer" },
       { "<leader>td", function() require("config.todo").delete() end, desc = "Todo: delete line" },
+      { "<leader>tR", "<cmd>ReferenceCreate<cr>", desc = "Reference: create note" },
+      { "<leader>tO", "<cmd>ReferenceOpen<cr>", desc = "Reference: open note" },
       { "<leader>to", function() require("config.todo").panel() end, desc = "Todo: sidebar" },
       { "]t", function() require("config.todo").jump("next") end, desc = "Todo: next" },
       { "[t", function() require("config.todo").jump("prev") end, desc = "Todo: previous" },
@@ -23,7 +25,7 @@ return {
     opts = {
       signs = true,
       sign_priority = 12,
-      -- exactly the keywords todo-comments ships with; FIX/FIXME is not used
+      -- Keep the selected Todo keywords and add REF for code reference notes.
       merge_keywords = false,
       keywords = {
         TODO = { icon = "󰄱 ", color = "info" },
@@ -32,11 +34,13 @@ return {
         PERF = { icon = "󰒡 ", color = "default", alt = { "OPTIM", "PERFORMANCE", "OPTIMIZE" } },
         NOTE = { icon = "󰋼 ", color = "hint", alt = { "INFO" } },
         TEST = { icon = "󰙨 ", color = "test", alt = { "TESTING", "PASSED", "FAILED" } },
+        REF = { icon = "󰈙 ", color = "hint" },
       },
     },
     config = function(_, opts)
       require("todo-comments").setup(opts)
       require("config.todo").setup()
+      require("config.reference").setup()
     end,
   },
 }

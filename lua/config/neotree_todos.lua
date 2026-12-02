@@ -79,7 +79,7 @@ local function build_nodes(items, root)
             type = "todo_entry",
             path = file,
             loaded = true,
-            extra = { file = file, lnum = item.lnum },
+            extra = { file = file, lnum = item.lnum, tag = tag },
           }
         end
         tag_node.children[#tag_node.children + 1] = file_node
@@ -120,13 +120,23 @@ function M.jump(state, node)
   if not extra.file or not extra.lnum then
     return
   end
-  local target = vim.fn.win_getid(vim.fn.winnr("#"))
-  if target == 0 or target == api.nvim_get_current_win() then
-    target = api.nvim_get_current_win()
+  local function is_editor(win)
+    return api.nvim_win_is_valid(win) and api.nvim_win_get_config(win).relative == ""
+      and vim.bo[api.nvim_win_get_buf(win)].buftype == ""
   end
+  local target = vim.fn.win_getid(vim.fn.winnr("#"))
+  if not is_editor(target) then
+    for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+      if is_editor(win) then target = win; break end
+    end
+  end
+  if not is_editor(target) then return end
   api.nvim_set_current_win(target)
-  vim.cmd.edit({ args = { vim.fn.fnameescape(extra.file) }, mods = { silent = true } })
-  api.nvim_win_set_cursor(0, { extra.lnum, 0 })
+  local buf = vim.fn.bufadd(extra.file)
+  if api.nvim_get_current_buf() ~= buf then
+    vim.cmd.buffer({ count = buf, mods = { hide = true, silent = true } })
+  end
+  api.nvim_win_set_cursor(0, { math.min(extra.lnum, api.nvim_buf_line_count(buf)), 0 })
   vim.cmd("normal! zv")
 end
 
@@ -191,6 +201,28 @@ end
 M.setup = function(config, global_config)
   local events = require("neo-tree.events")
   local group = api.nvim_create_augroup("TodoTreeRefresh", { clear = true })
+  local mouse_ns = api.nvim_create_namespace("TodoReferenceClick")
+  local left_mouse = vim.keycode("<LeftMouse>")
+  -- A click can come from the editor, before the sidebar has focus and its
+  -- buffer-local mappings are active. Intercept only clicks on REF entries.
+  vim.on_key(function(key, typed)
+    if (typed ~= left_mouse and key ~= left_mouse) or vim.fn.mode() ~= "n" then return end
+    local pos = vim.fn.getmousepos()
+    if pos.winid == 0 or pos.line < 1 or not api.nvim_win_is_valid(pos.winid) then return end
+    local buf = api.nvim_win_get_buf(pos.winid)
+    if vim.b[buf].neo_tree_source ~= M.name or pos.wincol > api.nvim_win_get_width(pos.winid) then return end
+    local state = manager.get_state(M.name)
+    if state.bufnr ~= buf or state.winid ~= pos.winid or not state.tree then return end
+    local node = state.tree:get_node(pos.line)
+    if not node or node.type ~= "todo_entry" or not node.extra or node.extra.tag ~= "REF" then return end
+    vim.schedule(function()
+      if api.nvim_win_is_valid(pos.winid) and api.nvim_win_get_buf(pos.winid) == buf then
+        api.nvim_set_current_win(pos.winid)
+        M.jump(state, node)
+      end
+    end)
+    return ""
+  end, mouse_ns)
   api.nvim_create_autocmd("User", {
     group = group,
     pattern = "TodoSidebarRefresh",

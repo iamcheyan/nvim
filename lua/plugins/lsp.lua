@@ -45,7 +45,9 @@ return {
         end
 
         if caps.definitionProvider then
-          set("gd", vim.lsp.buf.definition, "Goto Definition")
+          set("gd", function()
+            if not require("config.reference").open_current() then vim.lsp.buf.definition() end
+          end, "Open code reference or go to LSP definition")
         end
         if caps.declarationProvider then
           set("gD", vim.lsp.buf.declaration, "Goto Declaration")

@@ -124,6 +124,8 @@
 <leader>sr	n	Search/Replace (project)
 <leader>sw	n	Grep Word (Git Root)
 <leader>s|	n	Split Right
+<leader>tO	n	Reference: open note
+<leader>tR	n	Reference: create note
 <leader>ta	n	Todo: list project
 <leader>tb	n	Terminal Bottom
 <leader>td	n	Todo: delete line
@@ -275,6 +277,7 @@ g]	n	Move to right "around"
 ga	n	Add cursor with operator
 gc	n	Toggle comment
 gcc	n	Toggle comment line
+gd	n	Open code reference or go to local definition
 gra	n	vim.lsp.buf.code_action()
 gri	n	vim.lsp.buf.implementation()
 grn	n	vim.lsp.buf.rename()

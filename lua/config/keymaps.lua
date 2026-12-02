@@ -3,6 +3,15 @@
 
 local map = require("config.reload").mapper("personal")
 
+-- REF takes precedence here; buffers with a definition provider wrap their
+-- existing LSP mapping separately. Other buffer-local maps keep priority.
+map("n", "gd", function()
+  if not require("config.reference").open_current() then
+    local count = vim.v.count
+    vim.cmd.normal({ args = { (count > 0 and tostring(count) or "") .. "gd" }, bang = true })
+  end
+end, { desc = "Open code reference or go to local definition" })
+
 -- Terminal keybindings
 map("n", "<leader>tr", function()
   vim.cmd("vsplit | terminal")

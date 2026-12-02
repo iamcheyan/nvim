@@ -1,0 +1,202 @@
+-- Reference notes extend the existing Todo comment workflow.
+local M = {}
+local api = vim.api
+local ns = api.nvim_create_namespace("ReferenceNotes")
+local pending = {}
+
+local function warn(message)
+  vim.notify(message, vim.log.levels.WARN, { title = "Reference notes" })
+end
+
+local function location(buf)
+  local name = api.nvim_buf_get_name(buf)
+  if name == "" or vim.bo[buf].buftype ~= "" then return end
+  local root = vim.fs.root(name, ".git") or vim.uv.cwd()
+  local rel = root and vim.fs.relpath(root, name)
+  if not rel or rel:find("%c") or rel:match("^docs/reference/") then return end
+  return root, "docs/reference/" .. rel .. ".md", rel
+end
+
+-- Notes must stay under the project, even if an existing directory is a link.
+local function safe_path(root, relative)
+  if not relative:match("^docs/reference/.+%.md$") or relative:find("[%c\\]") then return end
+  local path = root
+  for part in relative:gmatch("[^/]+") do
+    if part == "." or part == ".." then return end
+    path = vim.fs.joinpath(path, part)
+    local stat = vim.uv.fs_lstat(path)
+    if stat and stat.type == "link" then return end
+  end
+  return path
+end
+
+local function marker_at(buf, row)
+  local prefix, suffix = vim.bo[buf].commentstring:match("^(.-)%%s(.*)$")
+  if not prefix or vim.trim(prefix) == "" then return end
+  prefix = vim.trim(prefix) .. " REF: "
+  suffix = vim.trim(suffix)
+  -- A marker is either under the cursor or immediately above the code line.
+  local lines = api.nvim_buf_get_lines(buf, math.max(0, row - 2), row, false)
+  for i = #lines, 1, -1 do
+    local line = vim.trim(lines[i])
+    if vim.startswith(line, prefix) then
+      local path, id, tail = line:sub(#prefix + 1):match("^(docs/reference/.+%.md)#ref%-(%x+)(.*)$")
+      if id and #id == 16 and vim.trim(tail) == suffix then
+        return id, path
+      end
+    end
+  end
+end
+
+local function section(buf, id)
+  local anchor = '<a id="ref-' .. id .. '"></a>'
+  for row, line in ipairs(api.nvim_buf_get_lines(buf, 0, -1, false)) do
+    if line == anchor then return row end
+  end
+end
+
+local function show(buf, row)
+  vim.cmd("normal! m'") -- native jump history, including the original column
+  vim.cmd.buffer({ count = buf, mods = { hide = true } })
+  vim.bo[buf].buflisted = true
+  if row then api.nvim_win_set_cursor(0, { math.min(row, api.nvim_buf_line_count(buf)), 0 }) end
+  vim.cmd("normal! zv")
+end
+
+function M.open_current()
+  local buf = api.nvim_get_current_buf()
+  if vim.bo[buf].buftype ~= "" then return false end
+  local id, target = marker_at(buf, api.nvim_win_get_cursor(0)[1])
+  if not id then return false end
+  local root = location(buf)
+  if not root then return false end
+  local path = safe_path(root, target)
+  local stat = path and vim.uv.fs_stat(path)
+  if not path or (stat and stat.type ~= "file")
+    or (vim.fn.filereadable(path) ~= 1 and vim.fn.bufloaded(path) == 0) then
+    warn("Reference note is missing or its path is a symlink")
+    return true
+  end
+  local note = vim.fn.bufadd(path)
+  vim.fn.bufload(note)
+  local row = section(note, id)
+  if not row then
+    warn("Reference section not found in the note")
+    return true
+  end
+  show(note, row + 1)
+  return true
+end
+
+local function clear_return(note)
+  local saved = pending[note]
+  pending[note] = nil
+  if saved and api.nvim_buf_is_valid(saved.source) then
+    api.nvim_buf_del_extmark(saved.source, ns, saved.mark)
+  end
+end
+
+function M.create()
+  local source = api.nvim_get_current_buf()
+  local root, relative, source_rel = location(source)
+  local cs = vim.bo[source].commentstring
+  if not root or not vim.bo[source].modifiable or vim.bo[source].readonly or not cs:match("^%s*%S.-%%s") then
+    warn("Open a named, writable source buffer with a comment format first")
+    return false
+  end
+  local row, col = unpack(api.nvim_win_get_cursor(0))
+  local line = api.nvim_get_current_line()
+  if row == 1 and vim.startswith(line, "#!") then
+    warn("Choose a code line below the shebang")
+    return false
+  end
+  local marker, target = marker_at(source, row)
+  relative = target or relative
+  local prefix, suffix = cs:match("^(.-)%%s(.*)$")
+  local closing = vim.trim(suffix)
+  if not marker and closing ~= "" and relative:find(closing, 1, true) then
+    warn("The note path contains the closing comment delimiter")
+    return false
+  end
+  local path = safe_path(root, relative)
+  local stat = path and vim.uv.fs_stat(path)
+  if not path or (stat and stat.type ~= "file") then
+    warn("Reference note path is not a regular project file")
+    return false
+  end
+  local id = marker or vim.fn.sha256(path .. ":" .. vim.uv.hrtime()):sub(1, 16)
+  local note = vim.fn.bufadd(path)
+  vim.fn.bufload(note) -- keep any existing, possibly unsaved note text
+  if not vim.bo[note].modifiable or vim.bo[note].readonly then
+    warn("Reference note is not writable")
+    return false
+  end
+  local dir = vim.fs.dirname(path)
+  local ok = pcall(vim.fn.mkdir, dir, "p")
+  if not ok or vim.fn.isdirectory(dir) ~= 1 then
+    warn("Could not create the reference note directory")
+    return false
+  end
+  local heading = section(note, id)
+  if not heading then
+    local empty = api.nvim_buf_line_count(note) == 1 and api.nvim_buf_get_lines(note, 0, 1, false)[1] == ""
+    local first = empty and 0 or api.nvim_buf_line_count(note)
+    local lines = empty and { "# " .. source_rel, "" } or { "" }
+    heading = first + #lines + 1
+    vim.list_extend(lines, { '<a id="ref-' .. id .. '"></a>', "## Reference", "", "" })
+    api.nvim_buf_set_lines(note, first, -1, false, lines)
+  end
+  if not marker then
+    local ft = vim.bo[source].filetype
+    -- Preserve the comment indicator column in fixed-format COBOL.
+    local indent = (ft == "cobol" or ft == "cbl" or ft == "cob") and prefix:match("^%s*") or line:match("^%s*")
+    local comment = vim.trim(prefix) .. " REF: " .. relative .. "#ref-" .. id .. suffix
+    api.nvim_buf_set_lines(source, row - 1, row - 1, false, { indent .. comment })
+    row = row + 1
+    api.nvim_win_set_cursor(0, { row, col })
+  end
+  clear_return(note)
+  pending[note] = {
+    source = source,
+    win = api.nvim_get_current_win(),
+    mark = api.nvim_buf_set_extmark(source, ns, row - 1, col, {}),
+  }
+  show(note, heading + 3)
+  require("config.todo").refresh()
+  return true
+end
+
+function M.setup()
+  api.nvim_create_user_command("ReferenceCreate", M.create, { desc = "Create or edit a code reference note" })
+  api.nvim_create_user_command("ReferenceOpen", function()
+    if not M.open_current() then warn("No reference marker here") end
+  end, { desc = "Open a code reference note" })
+  local group = api.nvim_create_augroup("ReferenceDocuments", { clear = true })
+  api.nvim_create_autocmd("BufWritePost", {
+    group = group,
+    callback = function(ev)
+      local saved = pending[ev.buf]
+      if not saved then return end
+      local pos = api.nvim_buf_is_loaded(saved.source)
+        and api.nvim_buf_get_extmark_by_id(saved.source, ns, saved.mark, {}) or {}
+      clear_return(ev.buf)
+      if api.nvim_get_current_win() ~= saved.win or api.nvim_get_current_buf() ~= ev.buf then return end
+      vim.schedule(function()
+        if pending[ev.buf] or api.nvim_get_current_win() ~= saved.win or api.nvim_get_current_buf() ~= ev.buf
+          or vim.bo[ev.buf].modified or not api.nvim_buf_is_loaded(saved.source) then return end
+        if #pos > 0 then
+          vim.cmd.buffer({ count = saved.source, mods = { hide = true } })
+          pos[1] = math.min(pos[1] + 1, api.nvim_buf_line_count(saved.source))
+          api.nvim_win_set_cursor(0, pos)
+          vim.cmd("normal! zv")
+        end
+      end)
+    end,
+  })
+  api.nvim_create_autocmd("BufWipeout", {
+    group = group,
+    callback = function(ev) clear_return(ev.buf) end,
+  })
+end
+
+return M
