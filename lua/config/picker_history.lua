@@ -44,14 +44,6 @@ function M.list(source, root)
   return result
 end
 
-function M.entries(source, root, limit)
-  local entries = M.list(source, root)
-  if limit and #entries > limit then
-    for i = #entries, limit + 1, -1 do table.remove(entries, i) end
-  end
-  return entries
-end
-
 function M.record(source, root, query)
   query = vim.trim(query or "")
   if source ~= "files" and source ~= "grep" or query == "" then return end

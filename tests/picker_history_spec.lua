@@ -132,19 +132,18 @@ local ok, err = xpcall(function()
   vim.wait(2000, function() return not reopened:is_active() end)
   reopened:close()
 
-  -- A broad query is capped, and selecting a query with no hits clears the list.
+  -- A broad query keeps streaming beyond 100 entries, and no hits clears the list.
   for i = 1, 105 do
     vim.fn.writefile({ "match_all" }, project .. ("/fixture-%03d.txt"):format(i))
   end
   history.record("grep", project, "never_matches")
   history.record("grep", project, "match_all")
-  local capped = Snacks.picker.grep({ cwd = project })
-  expect_right(capped, "Showing 100 files")
-  assert(#vim.tbl_filter(function(line) return line:match("fixture%-%d+%.txt") end, right_lines(capped)) == 100,
-    "large history searches must cap the file list")
-  capped.list:move(2, true)
-  expect_right(capped, "No matching files")
-  capped:close()
+  local streaming = Snacks.picker.grep({ cwd = project })
+  assert(vim.wait(2500, function() return #right_lines(streaming) == 105 end),
+    "all 105 matching files should be available")
+  streaming.list:move(2, true)
+  expect_right(streaming, "No matching files")
+  streaming:close()
 end, debug.traceback)
 if not ok then
   vim.api.nvim_err_writeln(err)
