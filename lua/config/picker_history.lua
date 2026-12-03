@@ -103,6 +103,7 @@ function M.show(picker)
   snacks.picker.pick({
     source = "picker_history",
     title = " Search history: " .. source .. " ",
+    layout = { preview = false },
     items = items,
     format = function(item) return { { item.text } } end,
     confirm = function(history_picker, item)
@@ -150,6 +151,7 @@ function M.show_all()
   require("snacks").picker.pick({
     source = "picker_history_all",
     title = " Search history ",
+    layout = { preview = false },
     items = items,
     format = function(item)
       return { { item.source == "grep" and "grep" or "files", "SnacksPickerFooterKey" }, { "  " }, { item.text } }

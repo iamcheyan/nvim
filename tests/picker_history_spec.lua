@@ -9,8 +9,21 @@ package.path = root .. "/lua/?.lua;" .. root .. "/lua/?/init.lua;" .. package.pa
 local history = require("config.picker_history")
 local project = vim.fn.tempname() .. "/project"
 vim.fn.mkdir(project .. "/.git", "p")
-vim.fn.writefile({ "needle = 1", "other = 2" }, project .. "/search.lua")
+vim.fn.writefile({ "needle = 1", "needle = 2" }, project .. "/search.lua")
+vim.fn.writefile({ "unrelated = 0", "other = 2" }, project .. "/other.lua")
 vim.api.nvim_set_current_dir(project)
+vim.o.columns, vim.o.lines = 150, 45
+
+local function right_lines(picker)
+  local win = picker.preview.win
+  return win:valid() and api.nvim_buf_get_lines(win.buf, 0, -1, false) or {}
+end
+
+local function expect_right(picker, text)
+  assert(vim.wait(2500, function()
+    return table.concat(right_lines(picker), "\n"):find(text, 1, true) ~= nil
+  end), "right pane should show " .. text .. ": " .. vim.inspect(right_lines(picker)))
+end
 
 local ok, err = xpcall(function()
   history.record("grep", project, "needle")
@@ -18,8 +31,8 @@ local ok, err = xpcall(function()
   history.record("grep", project, "needle")
   assert(vim.deep_equal(history.list("grep", project), { "needle", "other" }),
     "history must be newest first and deduplicate: " .. vim.inspect(history.list("grep", project)))
-  history.record("files", project, "config")
-  assert(vim.deep_equal(history.list("files", project), { "config" }))
+  history.record("files", project, "search")
+  assert(vim.deep_equal(history.list("files", project), { "search" }))
   assert(vim.deep_equal(history.list("grep", project), { "needle", "other" }), "sources must not mix")
   history.record("grep", project, "  ")
   assert(vim.deep_equal(history.list("grep", project), { "needle", "other" }), "empty queries are not recorded")
@@ -40,15 +53,21 @@ local ok, err = xpcall(function()
       if item.history then return true end
     end
   end), "files picker must show history immediately")
-  local files_history
-  for _, item in ipairs(files_picker.finder.items) do
-    if item.history then files_history = item; break end
-  end
-  assert(files_history.text == "config", "files history row should carry the query")
-  files_picker.opts.confirm(files_picker, files_history)
-  assert(vim.wait(1000, function() return files_picker.input:get() == "config" end),
-    "confirming a history row must fill the search input")
-  vim.wait(2000, function() return not files_picker:is_active() end)
+  assert(files_picker.list:count() == 1 and files_picker.list:get(1).history == "search",
+    "only the recent query should be listed on the left")
+  expect_right(files_picker, "search.lua")
+  local preview_win = files_picker.preview.win.win
+
+  -- Trigger the same TextChanged path used when someone types into the prompt.
+  api.nvim_buf_set_lines(files_picker.input.win.buf, 0, -1, false, { "other" })
+  api.nvim_exec_autocmds("TextChangedI", { buffer = files_picker.input.win.buf })
+  expect_right(files_picker, "other = 2")
+  assert(files_picker.preview.win.win == preview_win, "typing keeps the same preview window")
+  assert(files_picker.list:get(1).file == "other.lua", "typing switches the left pane back to files")
+  api.nvim_buf_set_lines(files_picker.input.win.buf, 0, -1, false, { "" })
+  api.nvim_exec_autocmds("TextChangedI", { buffer = files_picker.input.win.buf })
+  expect_right(files_picker, "search.lua")
+  assert(files_picker.list:get(1).history == "search", "clearing the input returns to history")
   files_picker:close()
 
   require("snacks").picker.pick("grep", { cwd = project })
@@ -57,13 +76,22 @@ local ok, err = xpcall(function()
   local picker = require("snacks").picker.get({ source = "grep" })[1]
   assert(vim.wait(2000, function() return not picker:is_active() end), "grep results should settle")
   assert(picker.list:get(1).history == "needle", "grep picker must show the newest query first")
+  expect_right(picker, "search.lua:1")
+  assert(#vim.tbl_filter(function(line) return line:find("search.lua", 1, true) end, right_lines(picker)) == 1,
+    "grep history must show each matching file once")
+  picker.list:move(2, true)
+  expect_right(picker, "other.lua:2")
+  assert(not table.concat(right_lines(picker), "\n"):find("search.lua", 1, true), "stale results must disappear")
   assert(type(picker.opts.actions.picker_history) == "function", "input action must be registered")
   assert(picker.opts.win.input.keys["<C-R>"], "Ctrl+r must invoke the history picker")
-  picker.input:set(nil, "needle")
-  picker:find({ refresh = true })
-  vim.wait(2000, function() return not picker:is_active() end)
-  picker:close()
-  assert(history.list("grep", project)[1] == "needle", "closing a picker must record its query")
+  api.nvim_set_current_win(picker.input.win.win)
+  api.nvim_feedkeys(api.nvim_replace_termcodes("<C-l>", true, false, true), "xt", false)
+  assert(api.nvim_get_current_win() == picker.preview.win.win, "Ctrl+l should focus matching files")
+  api.nvim_feedkeys(api.nvim_replace_termcodes("<CR>", true, false, true), "xt", false)
+  assert(vim.wait(1000, function() return picker.closed end), "Enter in the right pane must open the file")
+  assert(api.nvim_buf_get_name(0) == project .. "/other.lua", "the right pane opens the selected file")
+  assert(api.nvim_win_get_cursor(0)[1] == 2, "grep history should jump to the first matching line")
+  assert(history.list("grep", project)[1] == "other", "opening a history result must promote the query")
 
   -- Reopen and exercise the history selection against a live picker.
   require("snacks").picker.pick("grep", { cwd = project })
@@ -103,6 +131,20 @@ local ok, err = xpcall(function()
   end), "selecting history must reopen grep with the query")
   vim.wait(2000, function() return not reopened:is_active() end)
   reopened:close()
+
+  -- A broad query is capped, and selecting a query with no hits clears the list.
+  for i = 1, 105 do
+    vim.fn.writefile({ "match_all" }, project .. ("/fixture-%03d.txt"):format(i))
+  end
+  history.record("grep", project, "never_matches")
+  history.record("grep", project, "match_all")
+  local capped = Snacks.picker.grep({ cwd = project })
+  expect_right(capped, "Showing 100 files")
+  assert(#vim.tbl_filter(function(line) return line:match("fixture%-%d+%.txt") end, right_lines(capped)) == 100,
+    "large history searches must cap the file list")
+  capped.list:move(2, true)
+  expect_right(capped, "No matching files")
+  capped:close()
 end, debug.traceback)
 if not ok then
   vim.api.nvim_err_writeln(err)
