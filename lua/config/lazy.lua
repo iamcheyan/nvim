@@ -146,4 +146,5 @@ for _, buf in ipairs(vim.api.nvim_list_bufs()) do
 end
 require("config.markdown_image_paste").setup()
 require("config.scrollbar_scroll").setup()
+require("config.smart_quit").setup()
 require("config.autocmds")
