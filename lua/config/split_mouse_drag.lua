@@ -28,6 +28,13 @@ end
 ---@return table|nil
 function M.find_separator(mp)
   if not mp or not mp.screencol or not mp.screenrow then return nil end
+  -- Do not intercept mouse events targeting a floating window (pickers, menus, dialogs)
+  if mp.winid and mp.winid > 0 and vim.api.nvim_win_is_valid(mp.winid) then
+    local cfg = vim.api.nvim_win_get_config(mp.winid)
+    if cfg.relative and cfg.relative ~= "" then
+      return nil
+    end
+  end
   -- Do not intercept mouse events when a Dropbar breadcrumb menu is open
   local dm = package.loaded["config.dropbar_mouse"]
   if dm and dm.get_current and dm.get_current() ~= nil then
