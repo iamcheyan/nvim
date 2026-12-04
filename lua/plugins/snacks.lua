@@ -376,7 +376,7 @@ return {
             border = "rounded",
             footer = {
               { " Ctrl+r ", "SnacksPickerFooterKey" },
-              { "History", "SnacksPickerFooterText" },
+              { "History / Mode", "SnacksPickerFooterText" },
               { "  │  ", "SnacksPickerFooterSeparator" },
               { " Alt+h ", "SnacksPickerFooterKey" },
               { "Toggle Hidden", "SnacksPickerFooterText" },

@@ -55,6 +55,13 @@ with tempfile.TemporaryDirectory(prefix="nvim-picker-history-ui-") as temp:
 
         nvim.input(leader + "/")
         right_contains("grep", "beta.lua:2")
+        nvim.input("<C-r>")
+        nvim.exec_lua('''
+          local p = Snacks.picker.get({ source = "grep" })[1]
+          assert(vim.wait(1000, function() return p._search_mode == "regex" end),
+            "Ctrl+r must cycle content search mode")
+          assert(p.title:find("正则匹配", 1, true), "picker title must show the active search mode")
+        ''')
         assert nvim.exec_lua('return vim.api.nvim_get_mode().mode') == "i"
         nvim.input("<Down><Up><Down>")
         right_contains("grep", "alpha.lua:2")

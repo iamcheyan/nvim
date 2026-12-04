@@ -2,6 +2,7 @@
 local M = {}
 local api = vim.api
 local history = require("config.picker_history")
+local search_mode = require("config.picker_search_mode")
 local files_ft = "snacks_picker_history_files"
 local files_ns = api.nvim_create_namespace("snacks_picker_history_files")
 local render_batch = 80
@@ -48,7 +49,21 @@ local function set_query(picker, query)
   end
 end
 
-local function search(picker, find, query, emit)
+local function apply_search_mode(picker, mode)
+  if mode == "regex" then
+    picker.opts.regex = true
+    picker.opts.literal = false
+  elseif mode == "literal" then
+    picker.opts.regex = false
+    picker.opts.literal = true
+  else
+    picker.opts.regex = false
+    picker.opts.literal = false
+  end
+  picker._search_mode = mode
+end
+
+local function search(picker, find_source, query, emit)
   local Async = require("snacks.picker.util.async")
   local ctx = picker.finder:ctx(picker)
   local opts = picker.opts
@@ -60,6 +75,7 @@ local function search(picker, find, query, emit)
   end
   local matcher = require("snacks.picker.core.matcher").new(vim.tbl_extend("force", opts.matcher or {}, {
     frecency = false, -- keep the background matcher independent of the interactive one
+    regex = picker._search_mode == "regex",
   }))
   matcher:init(ctx.filter.pattern)
   local transform = Snacks.picker.config.transform(opts)
@@ -83,7 +99,7 @@ local function search(picker, find, query, emit)
     emit(item)
   end
   ctx.async = Async.running()
-  local results = find(opts, ctx)
+  local results = find_source(opts, ctx)
   if type(results) == "function" then
     results(add)
   else
@@ -134,6 +150,7 @@ function M.configure(opts)
   if opts.finder ~= opts.source or opts.multi or opts.auto_confirm then return end
   local config = Snacks.picker.config
   local find = config.finder(opts.finder)
+  local base_args = vim.deepcopy(opts.args or {})
   local sort = config.sort(opts)
   local format = config.format(opts)
   local preview = config.preview(opts)
@@ -142,11 +159,33 @@ function M.configure(opts)
   local original_transform = config.transform(opts)
   local Async = require("snacks.picker.util.async")
   local Matcher = require("snacks.picker.core.matcher")
-  local state, files_buf, saved_wo, saved_guicursor, resize_autocmd
+  local state, files_buf, saved_wo, saved_guicursor, resize_autocmd, input_autocmd
   local mounting, files_mounted = false, false
   local last_width
   local normal_title = opts.title or Snacks.picker.util.title(opts.source)
   local history_title = opts.source == "grep" and "Content Search History" or "File Search History"
+  local function mode_title(picker)
+    if opts.source ~= "grep" then return history_title end
+    local base = opts.title or "Content Search"
+    return base .. " · " .. search_mode.label(picker._search_mode)
+  end
+
+  local function find_source(picker_opts, ctx)
+    if ctx.picker._search_mode == "literal" then
+      local util = Snacks.picker.util
+      local original_parse = util.parse
+      local original_args = picker_opts.args
+      util.parse = function(value) return value, {} end
+      picker_opts.args = vim.deepcopy(base_args)
+      table.insert(picker_opts.args, "--case-sensitive")
+      local ok, result = pcall(find, picker_opts, ctx)
+      picker_opts.args = original_args
+      util.parse = original_parse
+      if not ok then error(result) end
+      return result
+    end
+    return find(picker_opts, ctx)
+  end
 
   local function hide_right_cursor()
     if saved_guicursor == nil then
@@ -344,11 +383,23 @@ function M.configure(opts)
   end
 
   opts.actions.confirm = confirm
+  opts.actions.search_mode = function(picker)
+    if opts.source ~= "grep" then return end
+    local next_mode = search_mode.next(picker._search_mode)
+    search_mode.set(next_mode)
+    apply_search_mode(picker, next_mode)
+    picker.title = mode_title(picker)
+    picker:update_titles()
+    picker:find({ refresh = true })
+  end
   opts.sort = function(a, b)
     if a.history and b.history then return a.idx < b.idx end
     return sort(a, b)
   end
   opts.finder = function(picker_opts, ctx)
+    if opts.source == "grep" then
+      apply_search_mode(ctx.picker, ctx.picker._search_mode or search_mode.get())
+    end
     local items = {}
     if ctx.filter:is_empty() and not ctx.picker.layout:is_hidden("preview") and not ctx.picker.preview.main then
       for _, query in ipairs(history.list(opts.source, history.picker_root(ctx.picker))) do
@@ -357,13 +408,14 @@ function M.configure(opts)
     end
     stop()
     local browsing = #items > 0
-    ctx.picker.title = browsing and history_title or normal_title
+    ctx.picker.title = opts.source == "grep" and mode_title(ctx.picker)
+      or (browsing and history_title or normal_title)
     if ctx.picker.layout then
       ctx.picker:update_titles()
     end
     if browsing then return items end
     restore_preview(ctx.picker)
-    return find(picker_opts, ctx)
+    return find_source(picker_opts, ctx)
   end
   opts.transform = function(item, ctx)
     if not item.history and original_transform then return original_transform(item, ctx) end
@@ -389,9 +441,23 @@ function M.configure(opts)
     if not active(picker, item) then restore_preview(picker) end
     if original_change then original_change(picker, item) end
   end
+  opts.on_show = function(picker)
+    if input_autocmd then return end
+    input_autocmd = api.nvim_create_autocmd({ "TextChangedI", "TextChanged" }, {
+      buffer = picker.input.win.buf,
+      callback = function()
+        if picker.closed or vim.trim(picker.input:get()) == "" then return end
+        restore_preview(picker)
+      end,
+    })
+  end
   opts.on_close = function(picker)
     stop()
     restore_cursor()
+    if input_autocmd then
+      pcall(api.nvim_del_autocmd, input_autocmd)
+      input_autocmd = nil
+    end
     if resize_autocmd then
       pcall(api.nvim_del_autocmd, resize_autocmd)
       resize_autocmd = nil
@@ -455,7 +521,12 @@ function M.configure(opts)
       bind("<Esc>", close)
       bind("q", close)
       bind("<C-r>", function()
-        if not picker.closed then picker:action("picker_history") end
+        if picker.closed then return end
+        if opts.source == "grep" then
+          picker:action("search_mode")
+        else
+          picker:action("picker_history")
+        end
       end)
       bind("<a-h>", function()
         if not picker.closed then picker:action("toggle_hidden") end
@@ -539,6 +610,9 @@ function M.configure(opts)
 
   opts.preview = function(ctx)
     local picker, item = ctx.picker, ctx.item
+    if opts.source == "grep" then
+      apply_search_mode(picker, picker._search_mode or search_mode.get())
+    end
     if not item.history then
       restore_preview(picker)
       return preview(ctx)
@@ -551,11 +625,14 @@ function M.configure(opts)
     if state and state.item == item then return render(picker, state) end
     stop()
     local query_matcher, regex_matcher
-    if picker.opts.live then
+    if picker.opts.live and picker._search_mode == "regex" then
       regex_matcher = Matcher.new({ regex = true })
       regex_matcher:init(Snacks.picker.util.parse(vim.trim(item.history)))
     else
-      query_matcher = Matcher.new(vim.tbl_extend("force", opts.matcher or {}, { frecency = false }))
+      query_matcher = Matcher.new(vim.tbl_extend("force", opts.matcher or {}, {
+        frecency = false,
+        regex = picker._search_mode == "regex",
+      }))
       query_matcher:init(vim.trim(item.history))
     end
     local current = {
@@ -582,7 +659,7 @@ function M.configure(opts)
       if picker.closed or state ~= current or picker:current() ~= item or not active(picker, item) then return end
       local pending = false
       current.task = Async.new(function()
-        search(picker, find, item.history, function(result)
+        search(picker, find_source, item.history, function(result)
           current.results[#current.results + 1] = result
           if pending then return end
           pending = true
@@ -652,8 +729,16 @@ function M.configure(opts)
     local keys = opts.win[name].keys
     keys["<Right>"] = { "history_files_arrow", mode = mode, expr = true, desc = "Focus history results" }
     keys["<C-L>"] = { "history_files_right", mode = mode, desc = "Focus history results" }
+    if opts.source == "grep" then
+      keys["<C-r>"] = { "search_mode", mode = mode, desc = "Cycle search mode" }
+      keys["<C-R>"] = { "search_mode", mode = mode, desc = "Cycle search mode" }
+    end
   end
   opts.win.input.keys["<LeftMouse>"] = { "history_files_click", mode = "i", expr = true, desc = "Select history or result" }
+  if opts.source == "grep" then
+    opts.win.preview.keys["<C-r>"] = { "search_mode", desc = "Cycle search mode" }
+    opts.win.preview.keys["<C-R>"] = { "search_mode", desc = "Cycle search mode" }
+  end
 end
 
 return M
