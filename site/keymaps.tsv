@@ -352,6 +352,7 @@ zR	n	Open all folds
 zm	n	Fold more
 zp	n	Peek folded lines under cursor
 zr	n	Fold less
+<leader>/	x	Grep selection
 <leader><Down>	x	Add cursor on next line
 <leader><Up>	x	Add cursor on previous line
 <leader>gY	x	Git Browse (copy)

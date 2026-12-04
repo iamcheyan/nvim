@@ -46,6 +46,7 @@ map("n", "<leader>sw", function() Snacks.picker.pick("grep", { search = vim.fn.e
 map("n", "<leader>fh", function() Snacks.picker.pick("help") end, { desc = "Help Pages" })
 map("n", "<leader>fS", function() Snacks.picker.pick("treesitter") end, { desc = "Treesitter Symbols" })
 map("n", "<leader>/", function() Snacks.picker.pick("grep") end, { desc = "Grep" })
+map("x", "<leader>/", function() require("config.visual_grep").grep() end, { desc = "Grep selection" })
 map("n", "<leader>,", function() Snacks.picker.pick("buffers") end, { desc = "Switch Buffer" })
 map("n", "<leader>?", function() Snacks.picker.pick("help") end, { desc = "Help" })
 
