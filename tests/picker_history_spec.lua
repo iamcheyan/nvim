@@ -44,6 +44,7 @@ local ok, err = xpcall(function()
   history = reloaded
 
   -- Recent queries are already in the list when the picker opens; no key required.
+  vim.cmd("edit " .. vim.fn.fnameescape(project .. "/search.lua"))
   require("snacks").picker.pick("files", { cwd = project })
   local files_picker
   assert(vim.wait(2000, function()
@@ -56,13 +57,27 @@ local ok, err = xpcall(function()
   assert(files_picker.list:count() == 1 and files_picker.list:get(1).history == "search",
     "only the recent query should be listed on the left")
   expect_right(files_picker, "search.lua")
+  expect_right(files_picker, "[current]")
   local preview_win = files_picker.preview.win.win
+  local files_ns = api.nvim_get_namespaces()["snacks_picker_history_files"]
+  assert(files_ns, "right history pane must register its highlight namespace")
+  assert(#api.nvim_buf_get_extmarks(files_picker.preview.win.buf, files_ns, 0, -1, { details = true }) > 0,
+    "right pane must render Snacks list icons and highlights")
+  assert(vim.wo[preview_win].fillchars:find("eob: ", 1, true) ~= nil,
+    "right pane must hide end-of-buffer tildes like the left list")
+  assert(vim.wo[preview_win].winhighlight:find("SnacksPickerList", 1, true) ~= nil,
+    "right pane must use SnacksPickerList highlights")
+  assert(vim.wo[preview_win].cursorline == false,
+    "right pane cursorline stays off while input is focused")
 
   -- Trigger the same TextChanged path used when someone types into the prompt.
   api.nvim_buf_set_lines(files_picker.input.win.buf, 0, -1, false, { "other" })
   api.nvim_exec_autocmds("TextChangedI", { buffer = files_picker.input.win.buf })
   expect_right(files_picker, "other = 2")
   assert(files_picker.preview.win.win == preview_win, "typing keeps the same preview window")
+  assert(vim.wo[preview_win].winhighlight:find("SnacksPickerPreview", 1, true) ~= nil,
+    "leaving history mode must restore preview highlights")
+  assert(vim.wo[preview_win].number == true, "leaving history mode must restore preview line numbers")
   assert(files_picker.list:get(1).file == "other.lua", "typing switches the left pane back to files")
   api.nvim_buf_set_lines(files_picker.input.win.buf, 0, -1, false, { "" })
   api.nvim_exec_autocmds("TextChangedI", { buffer = files_picker.input.win.buf })
@@ -143,7 +158,30 @@ local ok, err = xpcall(function()
     "all 105 matching files should be available")
   streaming.list:move(2, true)
   expect_right(streaming, "No matching files")
+  -- Typing a 0-match query updates the title immediately and restores preview options.
+  api.nvim_buf_set_lines(streaming.input.win.buf, 0, -1, false, { "zzzz_never_found" })
+  api.nvim_exec_autocmds("TextChangedI", { buffer = streaming.input.win.buf })
+  assert(vim.wait(2000, function()
+    return not streaming:is_active() and streaming.title ~= "Content Search History"
+  end), "0-match query must switch the title out of history mode")
+  assert(vim.bo[streaming.preview.win.buf].filetype ~= "snacks_picker_history_files",
+    "0-match query must clear the history files buffer from preview")
+  assert(vim.wo[streaming.preview.win.win].number == true,
+    "0-match query must restore preview line numbers")
   streaming:close()
+
+  -- Single-dir pickers (<leader>fg / <leader>fG) match the same history root and keep paths relative.
+  history.record("grep", project, "needle -- -t lua")
+  local dirs_grep = Snacks.picker.pick("grep", { dirs = { project } })
+  assert(vim.wait(2000, function() return not dirs_grep:is_active() and dirs_grep.list:count() > 0 end))
+  assert(dirs_grep.list:get(1).history == "needle -- -t lua")
+  expect_right(dirs_grep, "extra options")
+  -- Pressing confirm on an extra-options history item loads it into the input and runs it.
+  dirs_grep.opts.actions.confirm(dirs_grep, dirs_grep:current())
+  assert(vim.wait(2000, function()
+    return dirs_grep.input:get() == "needle -- -t lua" and dirs_grep.title ~= "Content Search History"
+  end), "confirming an extra-options history entry should load and run it")
+  dirs_grep:close()
 end, debug.traceback)
 if not ok then
   vim.api.nvim_err_writeln(err)

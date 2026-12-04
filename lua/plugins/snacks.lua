@@ -412,6 +412,11 @@ return {
               ["<a-i>"] = { "toggle_ignored", mode = { "i", "n" } },
             },
           },
+          list = {
+            keys = {
+              ["<C-r>"] = { "picker_history", mode = "n", desc = "Search history" },
+            },
+          },
         },
         sources = {
           files = {

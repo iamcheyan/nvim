@@ -41,15 +41,21 @@ with tempfile.TemporaryDirectory(prefix="nvim-picker-history-ui-") as temp:
 
         nvim.input(leader + " ")
         preview = right_contains("files", "beta2.lua")
-        nvim.input("alpha")
-        assert right_contains("files", "alpha = 1") == preview
-        nvim.input("<BS>" * len("alpha"))
+        # Must stay in insert mode on open so queries not starting with a/i/o/s/c type intact.
+        assert nvim.exec_lua('return vim.api.nvim_get_mode().mode') == "i"
+        nvim.input("beta")
+        nvim.exec_lua('assert(vim.wait(1500, function() return Snacks.picker.get({ source = "files" })[1].input:get() == "beta" end))')
+        assert right_contains("files", "beta = 2") == preview
+        nvim.input("<BS>" * len("beta"))
         right_contains("files", "beta2.lua")
+        # Clearing back to history must not kick the prompt out of insert mode.
+        assert nvim.exec_lua('return vim.api.nvim_get_mode().mode') == "i"
         nvim.input("<Esc><Esc>")
         nvim.exec_lua("assert(vim.wait(1500, function() return #Snacks.picker.get() == 0 end))")
 
         nvim.input(leader + "/")
         right_contains("grep", "beta.lua:2")
+        assert nvim.exec_lua('return vim.api.nvim_get_mode().mode') == "i"
         nvim.input("<Down><Up><Down>")
         right_contains("grep", "alpha.lua:2")
         (project / "new_file.lua").write_text("beta = 4\n")
@@ -61,7 +67,13 @@ with tempfile.TemporaryDirectory(prefix="nvim-picker-history-ui-") as temp:
           local p = Snacks.picker.get()[1]
           assert(vim.wait(1000, function() return p:current_win() == "preview" end), "Right must focus files")
           assert(vim.bo.filetype == "snacks_picker_history_files", "the files pane needs its own buffer")
+          assert(vim.wo[p.preview.win.win].cursorline == true, "focused right pane must highlight current row")
+          assert(vim.o.guicursor:find("SnacksPickerHistoryCursor", 1, true) ~= nil, "right pane must hide block cursor")
+          local cur = vim.api.nvim_get_hl(0, { name = "SnacksPickerHistoryCursor", link = false })
+          local sel = vim.api.nvim_get_hl(0, { name = "SnacksPickerListCursorLine", link = false })
+          assert(cur.blend == 100 and cur.bg == sel.bg, "cursor highlight must match selection surface")
         ''')
+        assert nvim.exec_lua('return vim.api.nvim_get_mode().mode') == "n"
         nvim.input("<Down>")
         nvim.exec_lua('assert(vim.fn.line(".") == 2, "Down must move inside the right list")')
         nvim.input("<Up>")
@@ -70,20 +82,33 @@ with tempfile.TemporaryDirectory(prefix="nvim-picker-history-ui-") as temp:
         nvim.exec_lua('''
           local p = Snacks.picker.get()[1]
           assert(vim.wait(1000, function() return p:current_win() == "input" end), "Left must return to the search")
+          assert(vim.wo[p.preview.win.win].cursorline == false, "unfocused right pane must hide cursorline")
+          assert(vim.o.guicursor:find("SnacksPickerHistoryCursor", 1, true) == nil, "leaving right pane must restore guicursor")
           assert(p:current().history == "beta", "moving in the right pane must preserve the left selection")
           assert(p.list:count() == 8 and p.list:get(8).history == "past_query_1", "show all saved queries in order")
         ''')
+        assert nvim.exec_lua('return vim.api.nvim_get_mode().mode') == "i"
         nvim.input("<Down>")
         right_contains("grep", "alpha.lua:2")
-        nvim.input("alpha")
-        right_contains("grep", "alpha = 1")
+        # Type a query not starting with an insert-mode Vim command ("document").
+        nvim.input("document")
+        nvim.exec_lua('assert(vim.wait(1500, function() return Snacks.picker.get({ source = "grep" })[1].input:get() == "document" end))')
+        right_contains("grep", "-- document")
         nvim.exec_lua('assert(vim.bo[Snacks.picker.get()[1].preview.win.buf].filetype ~= "snacks_picker_history_files")')
         nvim.input("<Home><Right>")
         nvim.exec_lua('''
           assert(Snacks.picker.get()[1]:current_win() == "input", "arrows still edit new queries")
           assert(vim.api.nvim_win_get_cursor(0)[2] == 1, "Right moves within a nonempty query")
         ''')
-        nvim.input("<End>" + "<BS>" * len("alpha"))
+        nvim.input("<End>" + "<BS>" * len("document"))
+        right_contains("grep", "beta2.lua:1")
+        assert nvim.exec_lua('return vim.api.nvim_get_mode().mode') == "i"
+        # Entering right pane and pressing '/' jumps back to input in insert mode to type a new query.
+        nvim.input("<Right>")
+        nvim.exec_lua('assert(vim.wait(1000, function() return Snacks.picker.get()[1]:current_win() == "preview" end))')
+        nvim.input("/beta")
+        nvim.exec_lua('assert(vim.wait(1500, function() return Snacks.picker.get({ source = "grep" })[1].input:get() == "beta" end))')
+        nvim.input("<BS>" * len("beta"))
         right_contains("grep", "beta2.lua:1")
         point = nvim.exec_lua('''
           local win = Snacks.picker.get({ source = "grep" })[1].preview.win
@@ -98,10 +123,14 @@ with tempfile.TemporaryDirectory(prefix="nvim-picker-history-ui-") as temp:
         ''')
         nvim.api.input_mouse("left", "press", "", 0, *point)
         nvim.api.input_mouse("left", "release", "", 0, *point)
+        nvim.exec_lua('assert(vim.wait(1000, function() return Snacks.picker.get()[1]:current_win() == "preview" end))')
+        assert nvim.exec_lua('return vim.api.nvim_get_mode().mode') == "n"
         nvim.input("<CR>")
         nvim.exec_lua('''
           assert(vim.wait(1500, function() return vim.fn.expand("%:t") == "beta.lua" end),
             "a single click followed by Enter should open the clicked file")
+          assert(vim.o.guicursor:find("SnacksPickerHistoryCursor", 1, true) == nil,
+            "opening a file from the right pane must restore guicursor")
         ''')
         assert nvim.current.window.cursor[0] == 2
         print("picker_history_ui_spec: OK")

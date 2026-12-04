@@ -58,8 +58,11 @@ function M.record(source, root, query)
   write()
 end
 
-local function picker_root(picker)
-  local root = picker.cwd and picker:cwd() or picker.opts.cwd
+function M.picker_root(picker)
+  local dirs = picker.opts and picker.opts.dirs
+  local root = (type(dirs) == "table" and #dirs == 1 and dirs[1])
+    or (picker.cwd and picker:cwd())
+    or (picker.opts and picker.opts.cwd)
   return normalize(root)
 end
 
@@ -68,7 +71,7 @@ function M.record_picker(picker)
   local source = picker.opts and picker.opts.source
   if source ~= "files" and source ~= "grep" then return end
   local query = picker.input and picker.input:get() or ""
-  M.record(source, picker_root(picker), query)
+  M.record(source, M.picker_root(picker), query)
 end
 
 local function focus_input(picker)
@@ -83,7 +86,7 @@ end
 ---the original picker's input and reruns the search in place.
 function M.show(picker)
   local source = picker.opts and picker.opts.source
-  local entries = (source == "files" or source == "grep") and M.list(source, picker_root(picker)) or {}
+  local entries = (source == "files" or source == "grep") and M.list(source, M.picker_root(picker)) or {}
   if #entries == 0 then
     vim.notify("No search history for this project yet", vim.log.levels.INFO, { title = "Picker history" })
     return
