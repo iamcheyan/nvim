@@ -104,9 +104,29 @@ local ok, err = xpcall(function()
   mode_picker:find({ refresh = true })
   assert(vim.wait(1500, function() return mode_picker.input:get() == "# A downloaded /dev/fd script -- literal" end),
     "literal mode accepts pasted text without parsing it")
-  assert(mode_picker.opts.args[#mode_picker.opts.args] == "--case-sensitive", "literal mode requests exact case")
+  -- Literal mode is case-sensitive and keeps `--` inside the pattern.
+  vim.fn.writefile({ "ExactCase -- literal" }, project .. "/literal.lua")
+  mode_picker.input:set(nil, "ExactCase -- literal")
+  mode_picker:find({ refresh = true })
+  assert(vim.wait(3000, function()
+    for i = 1, mode_picker.list:count() do
+      local file = mode_picker.list:get(i).file
+      if file and file:find("literal.lua", 1, true) then return true end
+    end
+  end), "literal mode must match exact case and keep -- in the pattern")
+  mode_picker.input:set(nil, "exactcase -- literal")
+  mode_picker:find({ refresh = true })
+  assert(vim.wait(2000, function() return not mode_picker:is_active() end),
+    "literal mode search should settle")
+  for i = 1, mode_picker.list:count() do
+    local file = mode_picker.list:get(i).file
+    assert(not (file and file:find("literal.lua", 1, true)),
+      "literal mode must stay case-sensitive")
+  end
   mode_picker.opts.actions.search_mode(mode_picker)
   assert(mode_picker._search_mode == "normal", "mode can return to normal")
+  mode_picker.input:set(nil, "")
+  mode_picker:find({ refresh = true })
   local picker = mode_picker
   assert(vim.wait(2000, function() return not picker:is_active() end), "grep results should settle")
   assert(picker.list:get(1).history == "needle", "grep picker must show the newest query first")

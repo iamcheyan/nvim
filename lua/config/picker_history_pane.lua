@@ -445,6 +445,7 @@ function M.configure(opts)
     if original_change then original_change(picker, item) end
   end
   opts.on_show = function(picker)
+    if opts.source == "grep" then require("config.multiline_grep").attach(picker) end
     if input_autocmd then return end
     input_autocmd = api.nvim_create_autocmd({ "TextChangedI", "TextChanged" }, {
       buffer = picker.input.win.buf,
@@ -461,6 +462,7 @@ function M.configure(opts)
   opts.on_close = function(picker)
     stop()
     restore_cursor()
+    if opts.source == "grep" then require("config.multiline_grep").detach(picker) end
     if input_autocmd then
       pcall(api.nvim_del_autocmd, input_autocmd)
       input_autocmd = nil

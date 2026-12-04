@@ -1,5 +1,67 @@
 local M = {}
 
+local active = nil
+local installed = false
+local original_paste
+
+local function display(text)
+  return vim.trim(text:gsub("%s*\r?\n%s*", " "))
+end
+
+---Start a multiline search from pasted text, keeping the prompt on one line.
+---@param picker snacks.Picker
+---@param text string
+function M.set(picker, text)
+  text = text:gsub("\r\n", "\n"):gsub("\n+$", "")
+  if text == "" then return end
+  local line = display(text)
+  picker.opts.multiline_query = text
+  picker.opts.search = line
+  if picker.input and picker.input.win and picker.input.win:valid() then
+    if picker.opts.live then
+      picker.input:set(nil, line)
+    else
+      picker.input:set("", line)
+    end
+  end
+  picker:find({ refresh = true })
+end
+
+local function install()
+  if installed then return end
+  installed = true
+  original_paste = vim.paste
+  -- Snacks collapses prompt newlines into spaces, so capture multi-line
+  -- bracketed paste before it reaches the single-line input buffer.
+  vim.paste = function(lines, phase)
+    local ctx = active
+    if ctx and not ctx.picker.closed and vim.api.nvim_get_current_buf() == ctx.buf and phase == -1 then
+      local text = table.concat(lines or {}, "\n")
+      if text:find("\n", 1, true) then
+        M.set(ctx.picker, text)
+        return true
+      end
+    end
+    return original_paste(lines, phase)
+  end
+end
+
+function M.attach(picker)
+  if not (picker.input and picker.input.win and picker.input.win:valid()) then return end
+  install()
+  active = { picker = picker, buf = picker.input.win.buf }
+end
+
+function M.detach(picker)
+  if not active or active.picker ~= picker then return end
+  active = nil
+  if installed and original_paste then
+    vim.paste = original_paste
+    original_paste = nil
+    installed = false
+  end
+end
+
 local function args_for(opts)
   local args = {
     "--json",
