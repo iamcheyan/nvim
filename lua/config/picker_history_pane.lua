@@ -171,6 +171,9 @@ function M.configure(opts)
   end
 
   local function find_source(picker_opts, ctx)
+    if opts.source == "grep" and picker_opts.multiline_query then
+      return require("config.multiline_grep").finder(picker_opts, ctx)
+    end
     if ctx.picker._search_mode == "literal" then
       local util = Snacks.picker.util
       local original_parse = util.parse
@@ -446,7 +449,11 @@ function M.configure(opts)
     input_autocmd = api.nvim_create_autocmd({ "TextChangedI", "TextChanged" }, {
       buffer = picker.input.win.buf,
       callback = function()
-        if picker.closed or vim.trim(picker.input:get()) == "" then return end
+        if picker.closed then return end
+        if picker.opts.multiline_query and picker.input:get() ~= (picker.opts.search or "") then
+          picker.opts.multiline_query = nil
+        end
+        if vim.trim(picker.input:get()) == "" then return end
         restore_preview(picker)
       end,
     })
@@ -625,7 +632,10 @@ function M.configure(opts)
     if state and state.item == item then return render(picker, state) end
     stop()
     local query_matcher, regex_matcher
-    if picker.opts.live and picker._search_mode == "regex" then
+    if picker.opts.multiline_query then
+      query_matcher = Matcher.new({ frecency = false, regex = false })
+      query_matcher:init(vim.trim(item.history))
+    elseif picker.opts.live and picker._search_mode == "regex" then
       regex_matcher = Matcher.new({ regex = true })
       regex_matcher:init(Snacks.picker.util.parse(vim.trim(item.history)))
     else

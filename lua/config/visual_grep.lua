@@ -12,12 +12,12 @@ function M.selection()
   end
   local lines = vim.api.nvim_buf_get_lines(0, start_row - 1, end_row, false)
   if mode == "V" then
-    return table.concat(lines, " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+    return table.concat(lines, "\n")
   end
   if #lines == 0 then return "" end
   lines[1] = lines[1]:sub(start_col)
   lines[#lines] = lines[#lines]:sub(1, end_col)
-  return table.concat(lines, " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+  return table.concat(lines, "\n")
 end
 
 function M.grep()
@@ -25,7 +25,8 @@ function M.grep()
   if search == "" then return end
   vim.cmd("normal! \27")
   require("snacks").picker.pick("grep", {
-    search = search,
+    search = search:gsub("\n", " "),
+    multiline_query = search:find("\n", 1, true) and search or nil,
     dirs = { vim.uv.cwd() },
   })
 end
