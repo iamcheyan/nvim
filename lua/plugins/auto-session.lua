@@ -7,6 +7,7 @@
 -- vsplit is not the same as "aerial is open".
 
 local sidebars = require("config.sidebar_session")
+local ui = require("config.ui_language")
 
 local captured = nil
 local saved_winbars = nil
@@ -196,8 +197,8 @@ local function restore_missing_session_paths(session_name)
 
   local example = vim.fn.fnamemodify(missing[1].path, ":t")
   local choice = vim.fn.confirm(
-    string.format("Saved session has %d missing path(s), e.g. %s. Recreate the missing path(s)?", #missing, example),
-    "&Create\n&Skip session",
+    ui.fmt("Saved session has %d missing path(s), e.g. %s. Recreate the missing path(s)?", #missing, example),
+    ui.t("&Create\n&Skip session"),
     2
   )
   if choice ~= 1 then
@@ -241,8 +242,8 @@ local function handle_missing_restore_error(error_msg)
       return true
     end
     return vim.fn.confirm(
-      "Session restore encountered a missing path. Continue and refresh the session on exit?",
-      "&Continue\n&Disable autosave",
+      ui.t("Session restore encountered a missing path. Continue and refresh the session on exit?"),
+      ui.t("&Continue\n&Disable autosave"),
       1
     ) == 1
   end

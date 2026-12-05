@@ -1,5 +1,6 @@
 -- nvim/lua/lazy.lua
 
+local ui = require("config.ui_language")
 -- Set leader keys before lazy.nvim loads. lazy.nvim warns (and <leader>
 -- mappings created by plugins would bind to the wrong key) if these aren't
 -- set first. Values match LazyVim's defaults (lazyvim/config/options.lua).
@@ -21,9 +22,9 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
   local out = vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath })
   if vim.v.shell_error ~= 0 then
     vim.api.nvim_echo({
-      { "Failed to clone lazy.nvim:\n", "ErrorMsg" },
+      { ui.t("Failed to clone lazy.nvim:\n"), "ErrorMsg" },
       { out, "WarningMsg" },
-      { "\nPress any key to exit..." },
+      { ui.t("\nPress any key to exit...") },
     }, true, {})
     vim.fn.getchar()
     os.exit(1)

@@ -7,6 +7,7 @@
 --   • editor area     → editor_entries  (fired by MenuPopup autocmd on bare right-click)
 
 local M = {}
+local ui = require("config.ui_language")
 
 -- ---------------------------------------------------------------------------
 -- Context state
@@ -16,13 +17,14 @@ local M = {}
 -- ---------------------------------------------------------------------------
 local _popup_entries
 local _ctx = {}  -- { kind = "buffer"|"neo"|"editor", buffer_id = ?, neo_state = ? }
+local _active_entries
 
 -- ---------------------------------------------------------------------------
 -- Helpers
 -- ---------------------------------------------------------------------------
 
 local function notify(msg, level)
-  vim.notify(msg, level or vim.log.levels.INFO)
+  vim.notify(ui.t(msg), level or vim.log.levels.INFO)
 end
 
 local function target_buffer(ctx)
@@ -44,7 +46,7 @@ end
 
 local function copy(value, message)
   if value == "" then
-    notify("No path is available for this item", vim.log.levels.INFO)
+    notify(ui.t("No path is available for this item"), vim.log.levels.INFO)
     return
   end
   vim.fn.setreg("+", value)
@@ -109,7 +111,7 @@ local function run_buffer(action, ctx)
   elseif action == "reveal" then
     local path = target_path(ctx)
     if path == "" then
-      notify("This buffer has no file path", vim.log.levels.INFO)
+      notify(ui.t("This buffer has no file path"), vim.log.levels.INFO)
     elseif vim.fn.has("mac") == 1 then
       vim.fn.jobstart({ "open", "-R", path }, { detach = true })
     elseif vim.fn.executable("xdg-open") == 1 then
@@ -117,13 +119,13 @@ local function run_buffer(action, ctx)
     end
   elseif action == "history" then
     local path = target_path(ctx)
-    if path == "" then notify("This buffer has no file path", vim.log.levels.INFO); return end
+    if path == "" then notify(ui.t("This buffer has no file path"), vim.log.levels.INFO); return end
     vim.api.nvim_set_current_buf(id)
     local ok, snacks = pcall(require, "snacks.picker")
     if ok and snacks.git_log_file then
       snacks.git_log_file()
     else
-      notify("Snacks git history is unavailable", vim.log.levels.WARN)
+      notify(ui.t("Snacks git history is unavailable"), vim.log.levels.WARN)
     end
   end
 end
@@ -233,17 +235,17 @@ local function run_editor(action, ctx)
     local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     local text = table.concat(lines, "\n") .. "\n"
     vim.fn.setreg("+", text)
-    notify(string.format("Copied entire document (%d lines)", #lines))
+    notify(ui.fmt("Copied entire document (%d lines)", #lines))
   elseif action == "cut_all" then
     local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     local text = table.concat(lines, "\n") .. "\n"
     vim.fn.setreg("+", text)
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "" })
-    notify(string.format("Cut entire document (%d lines)", #lines))
+    notify(ui.fmt("Cut entire document (%d lines)", #lines))
   elseif action == "paste_all" then
     local content = vim.fn.getreg("+")
     if content == "" then
-      notify("Clipboard is empty", vim.log.levels.WARN)
+      notify(ui.t("Clipboard is empty"), vim.log.levels.WARN)
       return
     end
     local lines = vim.split(content, "\n", { plain = true })
@@ -251,7 +253,7 @@ local function run_editor(action, ctx)
       table.remove(lines, #lines)
     end
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    notify(string.format("Replaced document with clipboard (%d lines)", #lines))
+    notify(ui.fmt("Replaced document with clipboard (%d lines)", #lines))
   elseif action == "reveal" then
     if path ~= "" then
       local ok, neotree = pcall(require, "neo-tree.command")
@@ -377,7 +379,7 @@ end
 
 -- Replace every entry in the PopUp menu with the given list.
 local function install_popup(entries)
-  _popup_entries = entries
+  _active_entries = entries
   vim.cmd("silent! aunmenu PopUp")
   local sep_idx = 0
   for _, entry in ipairs(entries) do
@@ -385,11 +387,11 @@ local function install_popup(entries)
       sep_idx = sep_idx + 1
       vim.cmd(("anoremenu PopUp.-sep%d- <Nop>"):format(sep_idx))
     elseif entry.raw then
-      local label = menu_name(entry[1])
+      local label = menu_name(ui.t(entry[1]))
       local mode  = entry.mode or "a"
       vim.cmd(("%snoremenu PopUp.%s %s"):format(mode, label, entry[2]))
     else
-      local label   = menu_name(entry[1])
+      local label   = menu_name(ui.t(entry[1]))
       local rhs     = entry[2]
       -- Raw key sequences start with "<" (e.g. "<Cmd>...").
       -- Action strings are dispatched through M.run().
@@ -596,6 +598,9 @@ function M.setup()
 
   -- Seed PopUp with editor entries so there is always something visible
   -- even if MenuPopup fires before any install_popup() call.
+  ui.on_change("context_menu", function()
+    install_popup(_active_entries or editor_entries)
+  end)
   install_popup(editor_entries)
 end
 

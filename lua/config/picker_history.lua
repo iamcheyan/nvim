@@ -1,5 +1,6 @@
 -- Per-project search history for Snacks pickers (files and grep).
 local M = {}
+local ui = require("config.ui_language")
 local api = vim.api
 local max_entries = 50
 local path = vim.fn.stdpath("state") .. "/picker_history.json"
@@ -88,7 +89,7 @@ function M.show(picker)
   local source = picker.opts and picker.opts.source
   local entries = (source == "files" or source == "grep") and M.list(source, M.picker_root(picker)) or {}
   if #entries == 0 then
-    vim.notify("No search history for this project yet", vim.log.levels.INFO, { title = "Picker history" })
+    vim.notify(ui.t("No search history for this project yet"), vim.log.levels.INFO, { title = ui.t("Picker history") })
     return
   end
   local ok, snacks = pcall(require, "snacks")
@@ -97,7 +98,7 @@ function M.show(picker)
   for _, query in ipairs(entries) do items[#items + 1] = { text = query } end
   snacks.picker.pick({
     source = "picker_history",
-    title = " Search history: " .. source .. " ",
+    title = ui.fmt(" Search history: %s ", ui.t(source)),
     layout = { preview = false },
     items = items,
     format = function(item) return { { item.text } } end,
@@ -140,16 +141,16 @@ function M.show_all()
     end
   end
   if #items == 0 then
-    vim.notify("No search history for this project yet", vim.log.levels.INFO, { title = "Picker history" })
+    vim.notify(ui.t("No search history for this project yet"), vim.log.levels.INFO, { title = ui.t("Picker history") })
     return
   end
   require("snacks").picker.pick({
     source = "picker_history_all",
-    title = " Search history ",
+    title = ui.t(" Search history "),
     layout = { preview = false },
     items = items,
     format = function(item)
-      return { { item.source == "grep" and "grep" or "files", "SnacksPickerFooterKey" }, { "  " }, { item.text } }
+      return { { ui.t(item.source == "grep" and "grep" or "files"), "SnacksPickerFooterKey" }, { "  " }, { item.text } }
     end,
     confirm = function(picker, item)
       picker:close()

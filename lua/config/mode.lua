@@ -1,4 +1,5 @@
 local M = {}
+local ui = require("config.ui_language")
 local path = vim.fn.stdpath('state') .. '/editor-mode'
 local valid = { daily = true, full = true }
 local labels = { daily = 'Daily', full = 'Enhanced' }
@@ -16,14 +17,14 @@ function M.toggle()
   vim.fn.mkdir(vim.fn.fnamemodify(path, ':h'), 'p')
   local ok, err = pcall(vim.fn.writefile, { choice }, path)
   if not ok or err ~= 0 then
-    vim.notify('Could not save editor mode: ' .. tostring(err), vim.log.levels.ERROR)
+    vim.notify(ui.fmt("Could not save editor mode: %s", tostring(err)), vim.log.levels.ERROR)
     return
   end
-  local message = 'Next mode: ' .. labels[choice] .. '. Restart Neovim to apply. Current mode: ' .. labels[M.current]
+  local message = ui.fmt("Next mode: %s. Restart Neovim to apply. Current mode: %s", ui.t(labels[choice]), ui.t(labels[M.current]))
   if valid[vim.env.NVIM_MODE] then
-    message = message .. '. NVIM_MODE overrides the saved selection; unset it to use the saved mode.'
+    message = message .. ui.t(". NVIM_MODE overrides the saved selection; unset it to use the saved mode.")
   end
-  vim.notify(message, vim.log.levels.INFO, { title = 'Editor Mode', timeout = 8000 })
+  vim.notify(ui.t(message), vim.log.levels.INFO, { title = ui.t("Editor Mode"), timeout = 8000 })
 end
 
 function M.setup()

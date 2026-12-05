@@ -1,5 +1,6 @@
 -- Presentation only: Neovim still owns the confirmation and its input keys.
 local M = {}
+local ui = require("config.ui_language")
 local last_confirm
 
 local function width()
@@ -75,7 +76,7 @@ function M.format(message, _opts, input)
   local columns = width()
   local path = question:match('^Save changes to "(.-)"%?$')
   if path then
-    append_wrapped(message, "Save changes before closing?", "ConfirmDialogHeading", columns)
+    append_wrapped(message, ui.t("Save changes before closing?"), "ConfirmDialogHeading", columns)
     message:newline()
     local directory, filename = path:match("^(.*[/\\])([^/\\]+)$")
     append_wrapped(message, filename or path, "ConfirmDialogFilename", columns)
@@ -83,7 +84,7 @@ function M.format(message, _opts, input)
       append_wrapped(message, directory, "ConfirmDialogPath", columns)
     end
   else
-    append_wrapped(message, question, "ConfirmDialogHeading", columns)
+    append_wrapped(message, ui.t(question), "ConfirmDialogHeading", columns)
   end
   message:newline()
   message:append(string.rep("─", columns), "ConfirmDialogDivider")
@@ -93,10 +94,8 @@ function M.format(message, _opts, input)
   local row, rows = {}, {}
   local row_width = 0
   for _, button in ipairs(buttons) do
-    local label = button.label
-    if path then
-      label = ({ yes = "Save", no = "Discard", cancel = "Cancel" })[label:lower()] or label
-    end
+    local label = ({ yes = "Save", no = "Discard", cancel = "Cancel" })[button.label:lower()] or button.label
+    label = ui.t(label)
     local text = " " .. button.key .. "  " .. label .. " "
     local cells = vim.fn.strdisplaywidth(text)
     if row_width > 0 and row_width + 3 + cells > columns then
@@ -117,7 +116,7 @@ function M.format(message, _opts, input)
     message:newline()
   end
   message:newline()
-  append_wrapped(message, "Press the highlighted letter · Enter selects the default", "ConfirmDialogHint", columns)
+  append_wrapped(message, ui.t("Press the highlighted letter · Enter selects the default"), "ConfirmDialogHint", columns)
   message:trim_empty_lines()
 end
 

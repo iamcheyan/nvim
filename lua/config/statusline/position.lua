@@ -1,5 +1,6 @@
 -- Cursor coordinates and their statusline navigation menu.
 local M = {}
+local ui = require("config.ui_language")
 
 function M.new(statusline_colors)
   local menu = require("config.statusline.menu")
@@ -32,25 +33,25 @@ function M.new(statusline_colors)
         open_statusline_menu("position", {
           {
             icon = "L",
-            label = string.format("Line %d  —  current line number", line),
-            action = function() vim.notify("L: current line number", vim.log.levels.INFO) end,
+            label = ui.fmt("Line %d  —  current line number", line),
+            action = function() vim.notify(ui.t("L: current line number"), vim.log.levels.INFO) end,
           },
           {
             icon = "C",
-            label = string.format("Column %d  —  screen cell column", col),
-            action = function() vim.notify("C: screen cell column", vim.log.levels.INFO) end,
+            label = ui.fmt("Column %d  —  screen cell column", col),
+            action = function() vim.notify(ui.t("C: screen cell column"), vim.log.levels.INFO) end,
           },
           {
             icon = "P",
-            label = string.format("Position %d  —  byte position in line", pos),
-            action = function() vim.notify("P: byte position in the current line", vim.log.levels.INFO) end,
+            label = ui.fmt("Position %d  —  byte position in line", pos),
+            action = function() vim.notify(ui.t("P: byte position in the current line"), vim.log.levels.INFO) end,
           },
           { separator = true },
           {
             icon = "󰱼",
-            label = "Go to line…",
+            label = ui.t("Go to line…"),
             action = function()
-              vim.ui.input({ prompt = "Go to line: ", default = tostring(line) }, function(value)
+              vim.ui.input({ prompt = ui.t("Go to line: "), default = tostring(line) }, function(value)
                 local target = tonumber(value)
                 if not target then return end
                 local target_win = get_active_editor_win()
@@ -61,9 +62,9 @@ function M.new(statusline_colors)
           },
           {
             icon = "󰜴",
-            label = "Go to column…",
+            label = ui.t("Go to column…"),
             action = function()
-              vim.ui.input({ prompt = "Go to screen column: ", default = tostring(col) }, function(value)
+              vim.ui.input({ prompt = ui.t("Go to screen column: "), default = tostring(col) }, function(value)
                 local target = tonumber(value)
                 if not target then return end
                 local target_win = get_active_editor_win()
@@ -77,10 +78,10 @@ function M.new(statusline_colors)
           },
           {
             icon = "󰅍",
-            label = "Copy L/C/P position",
+            label = ui.t("Copy L/C/P position"),
             action = function()
               vim.fn.setreg("+", string.format("L%dC%dP%d", line, col, pos))
-              vim.notify("Copied cursor position", vim.log.levels.INFO)
+              vim.notify(ui.t("Copied cursor position"), vim.log.levels.INFO)
             end,
           },
         }, "heirline_position_menu")

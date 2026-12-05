@@ -10,11 +10,12 @@ return {
   },
   opts = { keys = false },
   config = function(_, opts)
+    local ui = require("config.ui_language")
     local kit = require("json-kit")
     kit.setup(opts)
     local core = require("json-kit.core")
     local function warn(message)
-      vim.notify(message, vim.log.levels.WARN, { title = "JSON preview" })
+      vim.notify(ui.t(message), vim.log.levels.WARN, { title = ui.t("JSON preview") })
     end
 
     local function preview_state_path(source_buf, text)

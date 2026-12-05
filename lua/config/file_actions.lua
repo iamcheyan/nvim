@@ -1,4 +1,5 @@
 local M = {}
+local ui = require("config.ui_language")
 
 local function report(ok, err)
   if not ok then vim.notify(tostring(err), vim.log.levels.ERROR) end
@@ -66,7 +67,7 @@ function M.new_file(use_default)
 
   if use_default then return create(default_name()) end
 
-  vim.ui.input({ prompt = "New file: ", default = default, completion = "file" }, function(path)
+  vim.ui.input({ prompt = ui.t("New file: "), default = default, completion = "file" }, function(path)
     if path == nil then return end
     -- Recheck the suggested name when accepting it: another buffer or file
     -- may have claimed it while the asynchronous prompt was open.
@@ -90,7 +91,7 @@ function M.save(buf, done)
     done(report(ok, err))
   end
   if vim.api.nvim_buf_get_name(buf) ~= "" then return write() end
-  vim.ui.input({ prompt = "Save file as: " }, function(path)
+  vim.ui.input({ prompt = ui.t("Save file as: ") }, function(path)
     if not path or vim.trim(path) == "" then return done(false) end
     write(vim.fn.expand(path))
   end)
@@ -108,7 +109,7 @@ function M.close(buf, done)
   if not vim.bo[buf].modified then return remove() end
   local label = vim.api.nvim_buf_get_name(buf)
   if label == "" then label = "[New file]" end
-  local choice = vim.fn.confirm("Save changes to " .. label .. "?", "&Save\n&Discard\n&Cancel", 3)
+  local choice = vim.fn.confirm(ui.fmt("Save changes to %s?", label), ui.t("&Save\n&Discard\n&Cancel"), 3)
   if choice == 1 then
     M.save(buf, function(saved) if saved then remove() else done(false) end end)
   elseif choice == 2 then
@@ -129,11 +130,11 @@ function M.close_many(ids)
 end
 
 function M.open_folder()
-  vim.ui.input({ prompt = "Open folder: ", default = vim.fn.getcwd() .. "/", completion = "dir" }, function(path)
+  vim.ui.input({ prompt = ui.t("Open folder: "), default = vim.fn.getcwd() .. "/", completion = "dir" }, function(path)
     if not path or path == "" then return end
     path = vim.fn.fnamemodify(vim.fn.expand(path), ":p")
     if vim.fn.isdirectory(path) ~= 1 then
-      return vim.notify("Folder does not exist: " .. path, vim.log.levels.WARN)
+      return vim.notify(ui.fmt("Folder does not exist: %s", path), vim.log.levels.WARN)
     end
     report(pcall(function()
       vim.cmd.tcd({ args = { path } })

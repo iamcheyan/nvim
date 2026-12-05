@@ -3,6 +3,7 @@
 -- longer depends on LazyVim's cmp helpers (LazyVim.cmp.expand / LazyVim.cmp.map)
 -- or LazyVim.config.icons.kinds. Behavior is kept identical to the previous setup.
 
+local ui = require("config.ui_language")
 -- Mirror of LazyVim.cmp.expand: native vim.snippet with a nested-placeholder fix
 -- and top-level session restoration.
 ---@param snippet string
@@ -32,8 +33,8 @@ local function snippet_expand(snippet)
     end)
     ok = pcall(vim.snippet.expand, fixed)
 
-    local msg = ok and "Failed to parse snippet,\nbut was able to fix it automatically."
-      or ("Failed to parse snippet.\n" .. err)
+    local msg = ok and ui.t("Failed to parse snippet,\nbut was able to fix it automatically.")
+      or ui.fmt("Failed to parse snippet.\n%s", err)
     vim.notify(
       string.format("%s\n```%s\n%s\n```", msg, vim.bo.filetype, snippet),
       ok and vim.log.levels.WARN or vim.log.levels.ERROR,

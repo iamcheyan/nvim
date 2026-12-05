@@ -1,4 +1,5 @@
 local M = {}
+local ui = require("config.ui_language")
 local owned_maps = {}
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 local targets = { "all", "keymaps", "files", "statusline" }
@@ -193,15 +194,14 @@ end
 function M.reload(target)
   target = target or "all"
   if not vim.tbl_contains(targets, target) then
-    local err = "Unknown reload target: " .. tostring(target)
-    vim.notify(err, vim.log.levels.ERROR)
+    local err = ui.fmt("Unknown reload target: %s", tostring(target))
     return false, err
   end
   -- Reject syntax errors before touching the live configuration.
   for _, path in ipairs(sources(target)) do
     local chunk, err = loadfile(path)
     if not chunk then
-      vim.notify("Configuration was not reloaded: " .. tostring(err), vim.log.levels.ERROR)
+      vim.notify(ui.fmt("Configuration was not reloaded: %s", tostring(err)), vim.log.levels.ERROR)
       return false, err
     end
   end
@@ -233,22 +233,22 @@ function M.reload(target)
     end
     if maps_snapshot then restore_keymaps(previous_maps, maps_snapshot) end
     if bar_snapshot then restore_statusline(bar_snapshot) end
-    vim.notify("Configuration reload failed: " .. tostring(err), vim.log.levels.ERROR)
+    vim.notify(ui.fmt("Configuration reload failed: %s", tostring(err)), vim.log.levels.ERROR)
     return false, err
   end
-  vim.notify("Reloaded configuration: " .. target, vim.log.levels.INFO)
+  vim.notify(ui.fmt("Reloaded configuration: %s", target), vim.log.levels.INFO)
   return true
 end
 
 function M.menu()
   local items = {
-    { label = "All supported modules", target = "all" },
-    { label = "Keymaps", target = "keymaps" },
-    { label = "File actions", target = "files" },
-    { label = "Statusline and its menus", target = "statusline" },
+    { label = ui.t("All supported modules"), target = "all" },
+    { label = ui.t("Keymaps"), target = "keymaps" },
+    { label = ui.t("File actions"), target = "files" },
+    { label = ui.t("Statusline and its menus"), target = "statusline" },
   }
   vim.ui.select(items, {
-    prompt = "Reload configuration (plugin installation and startup options require restart)",
+    prompt = ui.t("Reload configuration (plugin installation and startup options require restart)"),
     format_item = function(item) return item.label end,
   }, function(item)
     if item then M.reload(item.target) end

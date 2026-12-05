@@ -1,6 +1,7 @@
 -- Todo keywords (todo-comments.nvim) with insert / delete / list / sidebar glue.
 -- REF extends the normal keywords with links to Markdown notes.
 local M = {}
+local ui = require("config.ui_language")
 
 local api = vim.api
 local uv = vim.uv or vim.loop
@@ -64,7 +65,7 @@ function M.add(tag)
     return
   end
   if not vim.tbl_contains(M.keywords, tag) then
-    vim.notify("Unknown todo keyword: " .. tag, vim.log.levels.ERROR)
+    vim.notify(ui.fmt("Unknown todo keyword: %s", tag), vim.log.levels.ERROR)
     return
   end
   local bufnr = api.nvim_get_current_buf()
@@ -86,11 +87,11 @@ function M.delete()
   local line = api.nvim_buf_get_lines(bufnr, row - 1, row, false)[1] or ""
   local tag = M.match(line)
   if not tag then
-    vim.notify("No todo keyword on this line", vim.log.levels.WARN)
+    vim.notify(ui.t("No todo keyword on this line"), vim.log.levels.WARN)
     return
   end
   api.nvim_buf_set_lines(bufnr, row - 1, row, false, {})
-  vim.notify("Deleted " .. tag .. " comment", vim.log.levels.INFO)
+  vim.notify(ui.fmt("Deleted %s comment", tag), vim.log.levels.INFO)
   M.refresh()
 end
 
@@ -238,7 +239,7 @@ function M.list_project()
     return
   end
   M.scan(root, function(items)
-    vim.fn.setqflist({}, " ", { title = "Todo", items = items })
+    vim.fn.setqflist({}, " ", { title = ui.t("Todo"), items = items })
     vim.cmd("copen")
   end)
 end
@@ -247,12 +248,12 @@ end
 function M.list_buffer()
   local items = M.buffer_items()
   if #items == 0 then
-    vim.notify("No todo keywords in this buffer", vim.log.levels.WARN)
+    vim.notify(ui.t("No todo keywords in this buffer"), vim.log.levels.WARN)
     return
   end
   local ok, pickers = pcall(require, "telescope.pickers")
   if not ok then
-    vim.fn.setqflist({}, " ", { title = "Todo (buffer)", items = items })
+    vim.fn.setqflist({}, " ", { title = ui.t("Todo (buffer)"), items = items })
     vim.cmd("copen")
     return
   end

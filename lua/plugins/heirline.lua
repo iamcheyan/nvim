@@ -7,6 +7,7 @@ return {
       "nvim-tree/nvim-web-devicons",
     },
     opts = function()
+      local ui = require("config.ui_language")
       local pad = { provider = " " }
       local function caps_locked()
         return _G._heirline_caps_lock_on == true
@@ -273,7 +274,7 @@ return {
 
             if nclicks and nclicks >= 2 then
               vim.fn.setreg("+", path)
-              vim.notify("Copied full path: " .. path, vim.log.levels.INFO)
+              vim.notify(ui.fmt("Copied full path: %s", path), vim.log.levels.INFO)
               return
             end
 
@@ -283,7 +284,7 @@ return {
                 label = "Copy Relative Path",
                 action = function()
                   vim.fn.setreg("+", rel_path)
-                  vim.notify("Copied: " .. rel_path, vim.log.levels.INFO)
+                  vim.notify(ui.fmt("Copied: %s", rel_path), vim.log.levels.INFO)
                 end,
               },
               {
@@ -291,7 +292,7 @@ return {
                 label = "Copy Absolute Path",
                 action = function()
                   vim.fn.setreg("+", path)
-                  vim.notify("Copied: " .. path, vim.log.levels.INFO)
+                  vim.notify(ui.fmt("Copied: %s", path), vim.log.levels.INFO)
                 end,
               },
               {
@@ -299,7 +300,7 @@ return {
                 label = "Copy Filename Only",
                 action = function()
                   vim.fn.setreg("+", fname)
-                  vim.notify("Copied: " .. fname, vim.log.levels.INFO)
+                  vim.notify(ui.fmt("Copied: %s", fname), vim.log.levels.INFO)
                 end,
               },
               { separator = true },
@@ -308,7 +309,7 @@ return {
                 label = "Open Directory in Ranger",
                 action = function()
                   if vim.fn.executable("ranger") ~= 1 then
-                    vim.notify("Ranger is not installed", vim.log.levels.WARN)
+                    vim.notify(ui.t("Ranger is not installed"), vim.log.levels.WARN)
                     return
                   end
                   local dir = vim.fn.isdirectory(path) == 1 and path or vim.fn.fnamemodify(path, ":h")
@@ -626,7 +627,7 @@ return {
               label = "Reload ~/.aws/config",
               action = function()
                 profile.reload()
-                vim.notify("aws.nvim: reloaded " .. #profile.profiles() .. " profile(s)")
+                vim.notify(ui.fmt("aws.nvim: reloaded %d profile(s)", #profile.profiles()), vim.log.levels.INFO)
               end,
             })
             table.insert(items, {
@@ -669,7 +670,7 @@ return {
                 icon = "󰎤",
                 label = "Go to Line Number...",
                 action = function()
-                  vim.ui.input({ prompt = "Enter line number: " }, function(input)
+                  vim.ui.input({ prompt = ui.t("Enter line number: ") }, function(input)
                     if input and tonumber(input) then
                       vim.cmd("normal! " .. input .. "G")
                     end

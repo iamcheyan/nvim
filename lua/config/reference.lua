@@ -1,11 +1,12 @@
 -- Reference notes extend the existing Todo comment workflow.
 local M = {}
+local ui = require("config.ui_language")
 local api = vim.api
 local ns = api.nvim_create_namespace("ReferenceNotes")
 local pending = {}
 
 local function warn(message)
-  vim.notify(message, vim.log.levels.WARN, { title = "Reference notes" })
+  vim.notify(ui.t(message), vim.log.levels.WARN, { title = ui.t("Reference notes") })
 end
 
 local symbols = require("config.reference_symbols")
@@ -155,7 +156,7 @@ local function resolve_note(root, target, quiet)
   local buf = path and vim.fn.bufnr(path) or -1
   local loaded = buf > 0 and api.nvim_buf_is_loaded(buf) and api.nvim_buf_get_name(buf) == path
   if not path or (stat and stat.type ~= "file") or (not loaded and vim.fn.filereadable(path) ~= 1) then
-    if not quiet then warn("Reference note is missing or its path is a symlink") end
+    if not quiet then warn(ui.t("Reference note is missing or its path is a symlink")) end
     return
   end
   return path, loaded and buf or nil
@@ -230,11 +231,11 @@ local function preview(root, target, id, symbol)
     contents[#contents + 1] = ""
   end
   vim.list_extend(contents, info.text)
-  if not table.concat(contents):find("%S") then contents = { "(Empty reference section)" } end
+  if not table.concat(contents):find("%S") then contents = { ui.t("(Empty reference section)") } end
   local ok_parser, parser = pcall(vim.treesitter.language.add, "markdown")
   local buf = vim.lsp.util.open_floating_preview(contents, ok_parser and parser and "markdown" or nil, {
     focus_id = "reference_note_preview",
-    title = name and (" Reference: " .. name .. " ") or " Reference note ",
+    title = name and (" " .. ui.fmt("Reference: %s", name) .. " ") or (" " .. ui.t("Reference note") .. " "),
     border = "rounded",
     max_width = 76,
     max_height = math.max(1, math.min(18, math.floor(vim.o.lines / 2))),
@@ -249,7 +250,7 @@ local function open_note(root, target, id)
   note = note or vim.fn.bufadd(path)
   vim.fn.bufload(note)
   local info = describe_anchor(root, target, id)
-  if info then show(note, info.row + 1) else warn("Reference section not found in the note") end
+  if info then show(note, info.row + 1) else warn(ui.t("Reference section not found in the note")) end
   return true
 end
 
@@ -311,7 +312,7 @@ function M.preview_current(on_miss)
   local root, target, id, symbol = M.reference_at(buf, row, col)
   local function local_preview()
     if not root then return false end
-    if not preview(root, target, id, symbol) then warn("Reference note or section not found") end
+    if not preview(root, target, id, symbol) then warn(ui.t("Reference note or section not found")) end
     return true
   end
   -- An explicit line REF wins. When the user points at a callee and LSP is
@@ -330,8 +331,8 @@ end
 -- Todo scan entries contain the marker payload (and possibly a comment suffix).
 function M.preview_item(root, message)
   local target, id = item_reference(message)
-  if not target then warn("No reference marker here")
-  elseif not preview(root, target, id) then warn("Reference note or section not found") end
+  if not target then warn(ui.t("No reference marker here"))
+  elseif not preview(root, target, id) then warn(ui.t("Reference note or section not found")) end
 end
 
 function M.open_explicit()
@@ -339,13 +340,13 @@ function M.open_explicit()
   local row, col = unpack(api.nvim_win_get_cursor(0))
   local root, target, id, symbol = M.reference_at(buf, row, col)
   local function fallback()
-    if root then open_note(root, target, id) else warn("No reference marker here") end
+    if root then open_note(root, target, id) else warn(ui.t("No reference marker here")) end
   end
   local project = location(buf)
   if project and (not root or symbol) and symbols.call_at(buf, row, col) == true then
     if require("config.reference_lsp").lookup(function(def)
       local dest, file, anchor = definition_reference(def, project)
-      if dest then open_note(dest, file, anchor) else warn("No unique reference note for this call") end
+      if dest then open_note(dest, file, anchor) else warn(ui.t("No unique reference note for this call")) end
     end) then return end
   end
   fallback()
@@ -382,13 +383,13 @@ function M.create(opts)
   local root, relative, source_rel = location(source)
   local cs = vim.bo[source].commentstring
   if not root or not vim.bo[source].modifiable or vim.bo[source].readonly or not cs:match("^%s*%S.-%%s") then
-    warn("Open a named, writable source buffer with a comment format first")
+    warn(ui.t("Open a named, writable source buffer with a comment format first"))
     return false
   end
   local row, col = unpack(api.nvim_win_get_cursor(0))
   local line = api.nvim_get_current_line()
   if row == 1 and vim.startswith(line, "#!") then
-    warn("Choose a code line below the shebang")
+    warn(ui.t("Choose a code line below the shebang"))
     return false
   end
   local symbol = not (opts and opts.bang) and symbols.at(source, row, col) or nil
@@ -406,26 +407,26 @@ function M.create(opts)
   local prefix, suffix = cs:match("^(.-)%%s(.*)$")
   local closing = vim.trim(suffix)
   if not id and closing ~= "" and relative:find(closing, 1, true) then
-    warn("The note path contains the closing comment delimiter")
+    warn(ui.t("The note path contains the closing comment delimiter"))
     return false
   end
   local path = safe_path(root, relative)
   local stat = path and vim.uv.fs_stat(path)
   if not path or (stat and stat.type ~= "file") then
-    warn("Reference note path is not a regular project file")
+    warn(ui.t("Reference note path is not a regular project file"))
     return false
   end
   id = id or vim.fn.sha256(path .. ":" .. vim.uv.hrtime()):sub(1, 16)
   local note = vim.fn.bufadd(path)
   vim.fn.bufload(note) -- keep any existing, possibly unsaved note text
   if not vim.bo[note].modifiable or vim.bo[note].readonly then
-    warn("Reference note is not writable")
+    warn(ui.t("Reference note is not writable"))
     return false
   end
   local dir = vim.fs.dirname(path)
   local ok = pcall(vim.fn.mkdir, dir, "p")
   if not ok or vim.fn.isdirectory(dir) ~= 1 then
-    warn("Could not create the reference note directory")
+    warn(ui.t("Could not create the reference note directory"))
     return false
   end
   local heading = section(api.nvim_buf_get_lines(note, 0, -1, false), id)

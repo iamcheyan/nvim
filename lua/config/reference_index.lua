@@ -1,11 +1,12 @@
 -- Project views of the links collected by the Todo scan.
 local M = {}
+local ui = require("config.ui_language")
 local api = vim.api
 local todo = require("config.todo")
 local notes_dir = "docs/reference"
 
 local function notify(message, level)
-  vim.notify(message, level or vim.log.levels.WARN, { title = "Reference notes" })
+  vim.notify(ui.t(message), level or vim.log.levels.WARN, { title = ui.t("Reference notes") })
 end
 
 local function anchor_id(line)
@@ -133,7 +134,7 @@ function M.back()
     end
   end
   if not id then
-    notify("Place the cursor in a reference note section first")
+    notify(ui.t("Place the cursor in a reference note section first"))
     return
   end
 
@@ -145,14 +146,14 @@ function M.back()
     for _, marker in ipairs(markers) do
       if marker.target == target and marker.id == id then
         if match then
-          notify("Multiple source markers point at this reference section")
+          notify(ui.t("Multiple source markers point at this reference section"))
           return
         end
         match = marker
       end
     end
     if not match then
-      notify("No source marker points at this reference section")
+      notify(ui.t("No source marker points at this reference section"))
       return
     end
     jump(match.path, match.row, match.col)
@@ -178,7 +179,7 @@ local function live_symbol(reference, marker)
 end
 
 local function fallback(items)
-  vim.ui.input({ prompt = "Search references (leave empty to list all): " }, function(query)
+  vim.ui.input({ prompt = ui.t("Search references (leave empty to list all): ") }, function(query)
     if query == nil then return end
     local terms = vim.split(vim.fn.tolower(query), "%s+", { trimempty = true })
     local matches = vim.tbl_filter(function(item)
@@ -189,10 +190,10 @@ local function fallback(items)
       return true
     end, items)
     if #matches == 0 then
-      notify("No matching references")
+      notify(ui.t("No matching references"))
       return
     end
-    vim.ui.select(matches, { prompt = "References", format_item = function(item) return item.label end }, function(item)
+    vim.ui.select(matches, { prompt = ui.t("References"), format_item = function(item) return item.label end }, function(item)
       if item then jump(item.file, item.pos[1]) end
     end)
   end)
@@ -223,13 +224,13 @@ function M.search()
       end
     end
     if #items == 0 then
-      notify("No linked references found in this project")
+      notify(ui.t("No linked references found in this project"))
       return
     end
     local snacks = package.loaded["snacks"]
     if snacks and snacks.picker and snacks.picker.pick then
       snacks.picker.pick({
-        title = "Project References",
+        title = ui.t("Project References"),
         cwd = root,
         items = items,
         format = function(item) return { { item.label } } end,
@@ -300,17 +301,17 @@ function M.check()
         local message = id and target .. "#ref-" .. id
         if message and not linked[message] then
           local note = reference.describe(root, message, cache)
-          if note and note.row == row then add(path, row, 0, "Missing source marker: " .. message) end
+          if note and note.row == row then add(path, row, 0, ui.fmt("Missing source marker: %s", message)) end
         end
       end
     end
 
-    vim.fn.setqflist({}, " ", { title = "Reference Check", items = issues })
+    vim.fn.setqflist({}, " ", { title = ui.t("Reference Check"), items = issues })
     if #issues > 0 then vim.cmd.copen() end
     if limited then
-      notify("Reference check incomplete: note traversal limit reached")
+      notify(ui.t("Reference check incomplete: note traversal limit reached"))
     elseif #issues == 0 then
-      notify("No reference link issues found", vim.log.levels.INFO)
+      notify(ui.t("No reference link issues found"), vim.log.levels.INFO)
     end
   end)
 end

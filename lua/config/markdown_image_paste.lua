@@ -1,4 +1,5 @@
 local M = {}
+local ui = require("config.ui_language")
 
 local IMAGE_EXTENSIONS = {
   png = true,
@@ -294,7 +295,7 @@ function M.replace_image_paths_in_text(line, bufnr)
         if count > 0 then
           result = replaced
           replacements = replacements + 1
-          vim.notify(string.format("Archived: %s -> %s", clean, rel_path), vim.log.levels.INFO)
+          vim.notify(ui.fmt("Archived: %s -> %s", clean, rel_path), vim.log.levels.INFO)
         end
       end
     end
@@ -347,15 +348,15 @@ function M.paste_image(bufnr)
         vim.api.nvim_buf_set_lines(bufnr, row, row, false, { markdown_link })
         vim.api.nvim_win_set_cursor(0, { row + 1, 0 })
       end
-      vim.notify(string.format("Saved clipboard image: %s", rel_path), vim.log.levels.INFO)
+      vim.notify(ui.fmt("Saved clipboard image: %s", rel_path), vim.log.levels.INFO)
       return true
     else
-      vim.notify(err or "Failed to save clipboard image", vim.log.levels.ERROR)
+      vim.notify(ui.t(err or "Failed to save clipboard image"), vim.log.levels.ERROR)
       return false
     end
   end
 
-  vim.notify("No image or image file path found in system clipboard (+ or *)", vim.log.levels.WARN)
+  vim.notify(ui.t("No image or image file path found in system clipboard (+ or *)"), vim.log.levels.WARN)
   return false
 end
 
@@ -365,7 +366,7 @@ function M.convert_image_under_cursor()
   local line = vim.api.nvim_get_current_line()
   local new_line, count = M.replace_image_paths_in_text(line)
   if count == 0 then
-    vim.notify("No existing image file path found on current line", vim.log.levels.WARN)
+    vim.notify(ui.t("No existing image file path found on current line"), vim.log.levels.WARN)
     return false
   end
   vim.api.nvim_set_current_line(new_line)

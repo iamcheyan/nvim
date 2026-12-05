@@ -6,6 +6,7 @@ vim.g.have_nerd_font = true -- 开启 Nerd Font 支持，修复图标显示为�
 vim.g.snacks_animate = false -- 关闭 LazyVim/Snacks 的全局动画
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
+require("config.ui_language").setup()
 
 -- Keep literal tabs by default.
 vim.opt.tabstop = 4
@@ -106,7 +107,7 @@ vim.api.nvim_create_autocmd("FileType", {
       end)
       if not ok then
         vim.api.nvim_buf_set_lines(ev.buf, 0, -1, false, original)
-        vim.notify("COBOL format failed: " .. tostring(err), vim.log.levels.ERROR)
+        vim.notify(require("config.ui_language").fmt("COBOL format failed: %s", tostring(err)), vim.log.levels.ERROR)
       end
 
       vim.bo[ev.buf].indentexpr = saved.indentexpr

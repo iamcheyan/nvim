@@ -2,6 +2,7 @@
 -- when they intentionally reuse the same lhs.
 
 local map = require("config.reload").mapper("personal")
+local ui = require("config.ui_language")
 
 -- REF takes precedence here; buffers with a definition provider wrap their
 -- existing LSP mapping separately. Other buffer-local maps keep priority.
@@ -55,7 +56,7 @@ map("n", "<leader>fC", function()
   local config_root = vim.uv.fs_realpath(vim.fn.stdpath("config")) or vim.fn.stdpath("config")
   local dirs = { config_root }
   require("snacks").picker.files({
-    title = "Common Configuration Files",
+    title = ui.t("Common Configuration Files"),
     dirs = dirs,
   })
 end, { desc = "Browse Neovim Configuration Files" })
@@ -71,11 +72,11 @@ end, { desc = "Format Current File" })
 map("n", "<leader>fu", function()
   local file = vim.fn.expand("%:p")
   if file == "" then
-    vim.notify("dos2unix: buffer has no file", vim.log.levels.WARN)
+    vim.notify(ui.t("dos2unix: buffer has no file"), vim.log.levels.WARN)
     return
   end
   if vim.fn.executable("dos2unix") ~= 1 then
-    vim.notify("dos2unix: not installed", vim.log.levels.WARN)
+    vim.notify(ui.t("dos2unix: not installed"), vim.log.levels.WARN)
     return
   end
   -- vim.fn.system() throws when the executable is missing, and its exit status
@@ -83,11 +84,11 @@ map("n", "<leader>fu", function()
   -- reported as success.
   local result = vim.system({ "dos2unix", file }, { text = true }):wait()
   if result.code ~= 0 then
-    vim.notify("dos2unix failed: " .. vim.trim(result.stderr or ""), vim.log.levels.ERROR)
+    vim.notify(ui.fmt("dos2unix failed: %s", vim.trim(result.stderr or "")), vim.log.levels.ERROR)
     return
   end
   vim.cmd("checktime")
-  vim.notify("dos2unix: " .. vim.fn.fnamemodify(file, ":t"))
+  vim.notify(ui.fmt("dos2unix: %s", vim.fn.fnamemodify(file, ":t")))
 end, { desc = "Convert Current File to Unix Line Endings" })
 
 -- <leader>a is the AWS namespace (see the aws.nvim keys); increment lives on
@@ -186,13 +187,13 @@ map("n", "<leader><tab><tab>", function()
         table.insert(buf_names, vim.fn.fnamemodify(name, ":t"))
       end
     end
-    local label = #buf_names > 0 and table.concat(buf_names, ", ") or "[empty]"
+    local label = #buf_names > 0 and table.concat(buf_names, ", ") or ui.t("[empty]")
     local marker = tab == current_tab and "● " or "  "
     table.insert(items, string.format("%s%d: %s", marker, i, label))
   end
 
   vim.ui.select(items, {
-    prompt = "Select Tab Page:",
+    prompt = ui.t("Select Tab Page:"),
   }, function(_, idx)
     if idx then
       vim.cmd("tabnext " .. idx)

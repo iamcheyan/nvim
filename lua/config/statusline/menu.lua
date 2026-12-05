@@ -1,6 +1,7 @@
 -- Shared statusline popup menus. Keep focus in the source editor while the
 -- menu owns temporary navigation mappings and its floating window.
 local M = {}
+local ui = require("config.ui_language")
 
 local function get_active_editor_win()
   local id = tonumber(vim.g.statusline_winid)
@@ -126,7 +127,7 @@ local function open_statusline_menu(menu_id, items, click_name)
       table.insert(display_lines, "  ──────────────────────────────")
       table.insert(actions, false)
     else
-      local line = string.format("  %s  %s", item.icon or "•", item.label)
+      local line = string.format("  %s  %s", item.icon or "•", ui.t(item.label))
       local len = vim.fn.strdisplaywidth(line)
       if len > max_len then
         max_len = len

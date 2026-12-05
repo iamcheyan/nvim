@@ -3,6 +3,7 @@
 -- current file buffer and switch to the next open file; when no other files
 -- remain, close the tab or quit cleanly without leaving a lone sidebar.
 local M = {}
+local ui = require("config.ui_language")
 local api = vim.api
 
 local sidebar_fts = {
@@ -171,7 +172,7 @@ local function confirm_modified(buf, on_proceed)
   if label == "" then
     label = "[New file]"
   end
-  local choice = vim.fn.confirm("Save changes to " .. label .. "?", "&Save\n&Discard\n&Cancel", 3)
+  local choice = vim.fn.confirm(ui.fmt("Save changes to %s?", label), ui.t("&Save\n&Discard\n&Cancel"), 3)
   if choice == 1 then
     require("config.file_actions").save(buf, function(saved)
       if saved then

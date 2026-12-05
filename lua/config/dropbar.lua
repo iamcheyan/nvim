@@ -1,4 +1,5 @@
 local M = {}
+local ui = require("config.ui_language")
 local cache = {}
 local hidden = {
   ['neo-tree']=true, NvimTree=true, aerial=true, help=true, lazy=true, mason=true,
@@ -269,7 +270,7 @@ function M.get_symbols(buf, win, cursor, layout)
           icon='', name_hl=severity == vim.diagnostic.severity.ERROR and 'DropBarContextErrorBadge' or 'DropBarContextWarningBadge',
           data={diagnostic=true},
           on_click=function()
-            vim.fn.setqflist({}, 'r', {title=severity == vim.diagnostic.severity.ERROR and 'Errors in current buffer' or 'Warnings in current buffer',
+            vim.fn.setqflist({}, 'r', {title=ui.t(severity == vim.diagnostic.severity.ERROR and 'Errors in current buffer' or 'Warnings in current buffer'),
               items=vim.diagnostic.toqflist(vim.diagnostic.get(buf, {severity=severity}))})
             vim.cmd.copen()
           end,
