@@ -41,7 +41,12 @@ SITE = {
     "tagline": "一套完整、可直接运行的 Neovim 配置",
 }
 
-# Top-level navigation. Order is deliberate: install, then use, then go deep.
+NAV_KEYS = {
+    "getting-started": "nav-install",
+    "learn": "nav-learn",
+    "plugins": "nav-plugins",
+    "changes": "nav-changes",
+}
 NAV = [
     ("getting-started", "安装"),
     ("learn", "学习"),
@@ -451,7 +456,9 @@ def nav_html(current: str) -> str:
     for slug, label in NAV:
         active = active_current == slug or active_current == f"{slug}-index"
         cls = "nav-link current" if active else "nav-link"
-        items.append(f'<a class="{cls}" href="{root}{slug}.html">{label}</a>')
+        items.append(
+            f'<a class="{cls}" data-i18n="{NAV_KEYS[slug]}" href="{root}{slug}.html">{label}</a>'
+        )
     return "\n".join(items)
 
 
@@ -468,7 +475,7 @@ def rel_root(current: str) -> str:
 def page(title: str, body: str, current: str, *, is_home: bool = False) -> str:
     prefix = rel_root(current)
     return f"""<!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="dark" data-locale="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -480,7 +487,7 @@ def page(title: str, body: str, current: str, *, is_home: bool = False) -> str:
 <link rel="stylesheet" href="{prefix}assets/site.css">
 </head>
 <body{' class="home-body"' if is_home else ''}>
-<a class="skip" href="#main">跳到内容</a>
+<a class="skip" data-i18n="skip" href="#main">跳到内容</a>
 <header class="bar">
   <div class="bar-inner">
     <a class="logo" href="{prefix}index.html">
@@ -489,14 +496,21 @@ def page(title: str, body: str, current: str, *, is_home: bool = False) -> str:
     </a>
     <nav class="nav" id="site-nav">
       {nav_html(current)}
-      <a class="nav-search" href="{prefix}search.html" title="站内搜索（/）"><span aria-hidden="true">⌕</span>搜索</a>
+      <a class="nav-search" data-i18n="nav-search" href="{prefix}search.html" title="站内搜索（/）"><span aria-hidden="true">⌕</span>搜索</a>
       <a class="nav-link repo" href="https://github.com/{SITE['repo']}" rel="noopener">GitHub&nbsp;↗</a>
     </nav>
-    <button class="theme-btn" id="theme-btn" type="button" aria-label="切换明暗主题">
+    <label class="locale-control"><span data-i18n="language-label">语言</span>
+      <select id="locale-select" aria-label="显示语言">
+        <option value="zh-CN">中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+      </select>
+    </label>
+    <button class="theme-btn" id="theme-btn" type="button" data-i18n-aria="theme-label" aria-label="切换明暗主题">
       <span class="t-dark" aria-hidden="true">◐</span><span class="t-light" aria-hidden="true">◑</span>
     </button>
     <button class="nav-btn" id="nav-btn" type="button" aria-expanded="false" aria-controls="site-nav">
-      <span aria-hidden="true">≡</span><em>菜单</em>
+      <span aria-hidden="true">≡</span><em data-i18n="menu">菜单</em>
     </button>
   </div>
 </header>
@@ -505,11 +519,11 @@ def page(title: str, body: str, current: str, *, is_home: bool = False) -> str:
 </main>
 <footer class="foot">
   <div class="foot-inner">
-    <p><strong>{html_escape(SITE['repo'])}</strong> — {html_escape(SITE['tagline'])}</p>
+    <p><strong>{html_escape(SITE['repo'])}</strong> — <span data-i18n="tagline">{html_escape(SITE['tagline'])}</span></p>
     <p class="foot-links">
-      <a href="https://github.com/{SITE['repo']}">仓库</a>
+      <a data-i18n="repository" href="https://github.com/{SITE['repo']}">仓库</a>
       <a href="https://github.com/{SITE['repo']}/blob/main/README.md">README</a>
-      <a href="https://github.com/{SITE['repo']}/issues">Issues</a>
+      <a data-i18n="issues" href="https://github.com/{SITE['repo']}/issues">Issues</a>
     </p>
   </div>
 </footer>
@@ -1387,20 +1401,20 @@ def build_search_page(entries: list[dict]) -> str:
   <div class="search-box">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/>
     <path d="M20 20l-4.2-4.2"/></svg>
-    <input id="site-search" type="search" autofocus
+    <input id="site-search" type="search" autofocus data-i18n-placeholder="search-placeholder"
            placeholder="搜索插件、按键、指南…（按 / 聚焦）"
-           aria-label="站内搜索" spellcheck="false">
+           data-i18n-aria="search-label" aria-label="站内搜索" spellcheck="false">
     <kbd>/</kbd>
   </div>
   <p class="search-meta" id="search-meta"></p>
   <div id="search-results" class="search-results" aria-live="polite"></div>
   <div class="search-hints" id="search-hints">
-    <p class="search-hints-title">可以搜什么</p>
+    <p class="search-hints-title" data-i18n="search-hints-title">可以搜什么</p>
     <ul>
-      <li>插件名，例如 <code>gitsigns</code>、<code>treesitter</code></li>
-      <li>按键，例如 <code>&lt;leader&gt;gd</code>、<code>Ctrl-n</code></li>
-      <li>概念，例如 <code>多光标</code>、<code>折叠</code>、<code>剪贴板</code></li>
-      <li>页面标题，例如 <code>安装与更新</code></li>
+      <li data-i18n="search-hint-plugin">插件名，例如 gitsigns、treesitter</li>
+      <li data-i18n="search-hint-key">按键，例如 &lt;leader&gt;gd、Ctrl-n</li>
+      <li data-i18n="search-hint-concept">概念，例如多光标、折叠、剪贴板</li>
+      <li data-i18n="search-hint-page">页面标题，例如安装与更新</li>
     </ul>
   </div>
 </div>

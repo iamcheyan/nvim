@@ -157,6 +157,15 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 :root[data-theme="light"] .t-light { display: inline; }
 
 .nav-btn { display: none; }
+.locale-control {
+  display: inline-flex; align-items: center; gap: 5px;
+  color: var(--muted); font-size: 12px; white-space: nowrap;
+}
+.locale-control select {
+  max-width: 105px; height: 32px; padding: 0 6px;
+  background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: var(--radius); color: var(--body); font: 12px var(--sans);
+}
 .nav-btn em { font-style: normal; }
 
 /* -------------------------------------------------------------- homepage -- */

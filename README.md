@@ -108,3 +108,8 @@ Documentation: [plugin guide](docs/plugin-guide/README.md),
 [Treesitter requirements](docs/reference/TREESITTER.md),
 [files, tabs and configuration reload](docs/guides/FILES-TABS-AND-RELOAD.md),
 [mouse and clipboard](docs/guides/MOUSE-AND-CLIPBOARD.md).
+
+The documentation site header includes a display-language selector for Chinese,
+English and Japanese. The choice is saved in the browser. Site navigation and
+shared interface controls are translated; the guides and reference articles
+remain in their authored language.

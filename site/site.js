@@ -4,6 +4,72 @@
   'use strict';
 
   var root = document.documentElement;
+  var translations = {
+    'zh-CN': {
+      'nav-install': '安装', 'nav-learn': '学习', 'nav-plugins': '插件',
+      'nav-changes': '最近改动', 'nav-search': '⌕搜索', 'skip': '跳到内容',
+      'language-label': '语言', 'theme-label': '切换明暗主题', 'menu': '菜单',
+      'repository': '仓库', 'issues': '问题反馈', 'tagline': '一套完整、可直接运行的 Neovim 配置',
+      'search-placeholder': '搜索插件、按键、指南…（按 / 聚焦）', 'search-label': '站内搜索',
+      'search-hints-title': '可以搜什么', 'search-hint-plugin': '插件名，例如 gitsigns、treesitter',
+      'search-hint-key': '按键，例如 <leader>gd、Ctrl-n', 'search-hint-concept': '概念，例如多光标、折叠、剪贴板',
+      'search-hint-page': '页面标题，例如安装与更新', 'empty-result': '没有匹配项',
+      'pages-searchable': ' 个页面可搜索', 'result-count': ' 个结果（最多显示 40）'
+    },
+    en: {
+      'nav-install': 'Install', 'nav-learn': 'Learn', 'nav-plugins': 'Plugins',
+      'nav-changes': 'Changes', 'nav-search': '⌕Search', 'skip': 'Skip to content',
+      'language-label': 'Language', 'theme-label': 'Toggle light/dark theme', 'menu': 'Menu',
+      'repository': 'Repository', 'issues': 'Issues', 'tagline': 'A complete, ready-to-use Neovim configuration',
+      'search-placeholder': 'Search plugins, keymaps, guides… (press / to focus)', 'search-label': 'Site search',
+      'search-hints-title': 'What you can search', 'search-hint-plugin': 'Plugin names, such as gitsigns or treesitter',
+      'search-hint-key': 'Keymaps, such as <leader>gd or Ctrl-n', 'search-hint-concept': 'Concepts, such as multicursor, folding, clipboard',
+      'search-hint-page': 'Page titles, such as Install and update', 'empty-result': 'No matches',
+      'pages-searchable': ' pages searchable', 'result-count': ' results (up to 40)'
+    },
+    ja: {
+      'nav-install': 'インストール', 'nav-learn': '学習', 'nav-plugins': 'プラグイン',
+      'nav-changes': '更新履歴', 'nav-search': '⌕検索', 'skip': '本文へ移動',
+      'language-label': '言語', 'theme-label': '明暗テーマを切り替え', 'menu': 'メニュー',
+      'repository': 'リポジトリ', 'issues': '問題を報告', 'tagline': 'すぐに使える Neovim 設定一式',
+      'search-placeholder': 'プラグイン、キー、ガイドを検索…（/ キーでフォーカス）', 'search-label': 'サイト内検索',
+      'search-hints-title': '検索できる内容', 'search-hint-plugin': 'プラグイン名（gitsigns、treesitter など）',
+      'search-hint-key': 'キー（<leader>gd、Ctrl-n など）', 'search-hint-concept': '概念（マルチカーソル、折りたたみ、クリップボードなど）',
+      'search-hint-page': 'ページタイトル（インストールと更新 など）', 'empty-result': '一致する項目はありません',
+      'pages-searchable': ' ページを検索できます', 'result-count': ' 件（最大40件）'
+    }
+  };
+  var localeSelect = document.getElementById('locale-select');
+  var locale = 'zh-CN';
+  try {
+    var savedLocale = localStorage.getItem('nvim-locale');
+    if (translations[savedLocale]) locale = savedLocale;
+  } catch (e) {}
+  function applyLocale(value) {
+    locale = translations[value] ? value : 'zh-CN';
+    var messages = translations[locale];
+    root.setAttribute('data-locale', locale);
+    root.setAttribute('lang', locale);
+    document.querySelectorAll('[data-i18n]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n');
+      if (messages[key]) node.textContent = messages[key];
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n-aria');
+      if (messages[key]) node.setAttribute('aria-label', messages[key]);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n-placeholder');
+      if (messages[key]) node.setAttribute('placeholder', messages[key]);
+    });
+    if (localeSelect) localeSelect.value = locale;
+    try { localStorage.setItem('nvim-locale', locale); } catch (e) {}
+    return messages;
+  }
+  var messages = applyLocale(locale);
+  if (localeSelect) localeSelect.addEventListener('change', function () {
+    messages = applyLocale(localeSelect.value);
+  });
 
   // --- theme -------------------------------------------------------------
   // Dark is the default for a terminal tool; the choice is remembered.
@@ -78,7 +144,7 @@
         if (!empty) {
           empty = document.createElement('p');
           empty.className = 'side-empty';
-          empty.textContent = '没有匹配项';
+          empty.textContent = messages['empty-result'];
           side.appendChild(empty);
         }
         empty.hidden = false;
@@ -157,7 +223,7 @@
       var hints = document.getElementById('search-hints');
       if (q === '') {
         results.innerHTML = '';
-        if (meta) meta.textContent = docs.length + ' 个页面可搜索';
+        if (meta) meta.textContent = docs.length + messages['pages-searchable'];
         if (hints) hints.hidden = false;
         return;
       }
@@ -170,7 +236,9 @@
       scored.sort(function (a, b) { return b.v - a.v; });
       var top = scored.slice(0, 40);
 
-      if (meta) meta.textContent = top.length ? top.length + ' 个结果（最多显示 40）' : '没有匹配项';
+      if (meta) meta.textContent = top.length
+        ? top.length + messages['result-count']
+        : messages['empty-result'];
 
       results.innerHTML = top.map(function (hit) {
         var d = hit.d;
