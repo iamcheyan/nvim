@@ -69,10 +69,20 @@ local ok, err = xpcall(function()
     "submitting multiline ? search from bottom must jump to line 5")
 
   -- 4. <C-v> in `/` search cmdline pastes multiline clipboard synchronously as \V...\n...
+  --    in a single atomic setcmdline() update (not character-by-character).
   api.nvim_win_set_cursor(0, { 1, 0 })
   vim.fn.setreg('"', "local path = '<a/b\\c>'\n  return '中文 [1]'\n")
   pcall(vim.fn.setreg, "+", "local path = '<a/b\\c>'\n  return '中文 [1]'\n")
+  local cmdline_changes = 0
+  local change_au = api.nvim_create_autocmd("CmdlineChanged", {
+    callback = function()
+      cmdline_changes = cmdline_changes + 1
+    end,
+  })
   api.nvim_feedkeys("/\22\r", "mx", false)
+  api.nvim_del_autocmd(change_au)
+  assert(cmdline_changes == 1,
+    "<C-v> paste must update cmdline atomically (expected 1 CmdlineChanged, got " .. cmdline_changes .. ")")
   assert(api.nvim_win_get_cursor(0)[1] == 2,
     "<C-v> multiline / search must match line 2, got line " .. api.nvim_win_get_cursor(0)[1])
   assert(vim.fn.getreg("/") == "\\Vlocal path = '<a\\/b\\\\c>'\\n  return '中文 [1]'",

@@ -148,8 +148,11 @@ function M.setup()
     if cmdtype ~= "/" and cmdtype ~= "?" then
       return "\22"
     end
-    local inserted = format_for_cmdline(read_clipboard(), cmdtype)
-    return inserted or ""
+    -- Write the full pattern atomically via setcmdline() instead of returning
+    -- it from the expr mapping, which would feed it character-by-character and
+    -- trigger incsearch + cmdline UI redraws on every single byte.
+    M.insert_into_cmdline(read_clipboard(), cmdtype)
+    return ""
   end, { expr = true, replace_keycodes = false, desc = "Paste into search command line (supports multiline)" })
 end
 
