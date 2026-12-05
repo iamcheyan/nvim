@@ -6,6 +6,7 @@ vim.opt.runtimepath:prepend(root)
 package.path = root .. "/lua/?.lua;" .. root .. "/lua/?/init.lua;" .. package.path
 
 local mode = require("config.picker_search_mode")
+local saved_mode = mode.get()
 mode.set("normal")
 local ok, err = xpcall(function()
   assert(mode.names.normal == "普通匹配")
@@ -24,8 +25,10 @@ local ok, err = xpcall(function()
   package.loaded["config.picker_search_mode"] = nil
   local reloaded = require("config.picker_search_mode")
   assert(reloaded.get() == "literal", "search mode must persist across module reload")
+  reloaded.set(saved_mode)
 end, debug.traceback)
 if not ok then
+  pcall(mode.set, saved_mode)
   vim.api.nvim_err_writeln(err)
   vim.cmd("cquit")
 end
