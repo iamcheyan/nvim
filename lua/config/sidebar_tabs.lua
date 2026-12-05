@@ -139,9 +139,17 @@ function M.render(win, width)
   local buf = vim.api.nvim_win_get_buf(win)
   local current = vim.bo[buf].filetype == "aerial" and "symbols" or vim.b[buf].neo_tree_source
   local parts = {}
+  local show_icons = true
+  for index = 1, #sources do
+    local size = math.floor(width * index / #sources) - math.floor(width * (index - 1) / #sources)
+    if vim.fn.strdisplaywidth(icons[index] .. " " .. labels[index]) > size then
+      show_icons = false
+      break
+    end
+  end
   for index, source in ipairs(sources) do
     local size = math.floor(width * index / #sources) - math.floor(width * (index - 1) / #sources)
-    local label = icons[index] .. " " .. labels[index]
+    local label = show_icons and icons[index] .. " " .. labels[index] or labels[index]
     while vim.fn.strdisplaywidth(label) > size do
       label = vim.fn.strcharpart(label, 0, vim.fn.strchars(label) - 1)
     end

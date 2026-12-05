@@ -1,6 +1,7 @@
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":h:h")
 package.path = root .. "/lua/?.lua;" .. package.path
 vim.g.mapleader = " "
+vim.g.nvim_ui_language = "en"
 local reload = require("config.reload")
 local notifications = {}
 vim.notify = function(message) notifications[#notifications + 1] = message end

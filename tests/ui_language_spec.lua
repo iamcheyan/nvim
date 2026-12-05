@@ -23,14 +23,22 @@ ui.setup()
 local context_menu = require("config.context_menu")
 context_menu.setup()
 vim.g.mapleader = " "
-vim.keymap.set("n", "<leader>uL", function() end, { desc = "Toggle Relative Line Numbers" })
+local relative_number_action = function() end
+vim.keymap.set("n", "<leader>uL", relative_number_action, { desc = "Toggle Relative Line Numbers" })
 require("config.keymaps-defaults")
 local language_lhs = vim.api.nvim_replace_termcodes("<leader>uE", true, true, true)
 local relative_number_lhs = vim.api.nvim_replace_termcodes("<leader>uL", true, true, true)
+local test_desc_lhs = "<F19>"
+vim.keymap.set("n", "<F19>", function() end, { desc = "Next Reference" })
+assert(vim.fn.maparg(test_desc_lhs, "n", false, true).desc == "Next Reference",
+  "English key descriptions should remain unchanged")
 assert(vim.fn.maparg(relative_number_lhs, "n", false, true).desc == "Toggle Relative Line Numbers",
   "the existing relative-number mapping must remain untouched")
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).callback == relative_number_action,
+  "the relative-number action must remain bound to uL")
 assert(vim.fn.maparg(language_lhs, "n", false, true).desc == "Choose UI language",
   "the language selector should appear in the leader UI group")
+local sidebar_tabs = require("config.sidebar_tabs")
 local function popup_contains(text)
   return vim.fn.execute("silent menu PopUp"):find(text, 1, true) ~= nil
 end
@@ -38,11 +46,19 @@ end
 assert(ui.set("zh-CN"))
 assert(popup_contains("在新标签页中新建文件"), "right-click menu should refresh in Chinese")
 assert(ui.t("Select Tab Page:") == "选择标签页：")
+local sidebar_labels_zh = sidebar_tabs.render(vim.api.nvim_get_current_win(), 32)
+assert(sidebar_labels_zh:find("文件", 1, true) and sidebar_labels_zh:find("待办事项", 1, true)
+  and sidebar_labels_zh:find("符号", 1, true), "sidebar tabs should switch to Chinese")
+assert(not sidebar_labels_zh:find("󰉓", 1, true), "long Chinese labels should hide icons rather than clip text")
 assert(ui.t("<leader>gd") == "<leader>gd", "untranslated technical text should remain intact")
 assert(vim.fn.maparg(language_lhs, "n", false, true).desc == "设置界面语言",
   "the leader language entry should update with the selected locale")
-assert(vim.fn.maparg(relative_number_lhs, "n", false, true).desc == "Toggle Relative Line Numbers",
-  "language changes must preserve the relative-number mapping")
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).desc == ui.t("Toggle Relative Line Numbers"),
+  "language changes should translate without replacing the relative-number action")
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).callback == relative_number_action,
+  "changing locale must not replace the uL action")
+assert(vim.fn.maparg(test_desc_lhs, "n", false, true).desc == ui.t("Next Reference"),
+  "ordinary key descriptions should follow the selected language")
 local select_prompt, select_label
 vim.ui.select = function(items, opts)
   select_prompt = opts.prompt
@@ -78,12 +94,22 @@ assert(vim.fn.maparg(language_lhs, "n", false, true).desc == "UI 言語を選択
   "the leader language entry should follow Japanese")
 assert(popup_contains("新しいタブでファイルを作成"), "right-click menu should refresh in Japanese")
 assert(ui.t("Select Tab Page:") == "タブページを選択：")
+local sidebar_labels_ja = sidebar_tabs.render(vim.api.nvim_get_current_win(), 32)
+assert(sidebar_labels_ja:find("ファイル", 1, true) and sidebar_labels_ja:find("シンボル", 1, true),
+  "sidebar tabs should switch to Japanese")
+assert(not sidebar_labels_ja:find("󰉓", 1, true), "long Japanese labels should hide icons rather than clip text")
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).desc == ui.t("Toggle Relative Line Numbers"))
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).callback == relative_number_action)
+assert(vim.fn.maparg(test_desc_lhs, "n", false, true).desc == ui.t("Next Reference"))
 
 vim.cmd("NvimLanguage en")
 assert(ui.current == "en", ":NvimLanguage should switch immediately")
 assert(popup_contains("New File in New Tab"), "right-click menu should refresh in English")
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).desc == "Toggle Relative Line Numbers")
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).callback == relative_number_action)
+assert(vim.fn.maparg(test_desc_lhs, "n", false, true).desc == "Next Reference")
 assert(vim.fn.readfile(state_dir .. "/ui-language")[1] == "en", "selection should persist in the state directory")
-assert(#notifications == 6, "each language change and keymap refresh should report once")
+assert(#notifications == 3, "each language selection should report once")
 
 local ok, err = ui.set("fr")
 assert(not ok and err == "Use en, zh-CN, or ja", "unsupported languages should be rejected")

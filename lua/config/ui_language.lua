@@ -331,6 +331,242 @@ local translations = {
     ["Toggle Sidebar"] = "切换侧栏",
     [" Search history "] = " 搜索历史 ",
     [" Search history: %s "] = " 搜索历史：%s ",
+    ["Blink completion menu navigation"] = "Blink 补全菜单导航",
+    ["Clear BufferLine mouse drag handler"] = "清除 BufferLine 鼠标拖动处理器",
+    ["Paste image into Markdown assets/ directory"] = "将图片粘贴到 Markdown assets/ 目录",
+    ["Convert image path on current line to Markdown assets/ link"] = "将当前行的图片路径转换为 Markdown assets/ 链接",
+    ["Paste image to assets/ and insert Markdown link"] = "将图片粘贴到 assets/ 并插入 Markdown 链接",
+    ["Convert image path under cursor to assets/ link"] = "将光标下的图片路径转换为 assets/ 链接",
+    ["Center buffer tabs on the newly selected buffer"] = "将缓冲区标签居中于新选中的缓冲区",
+    ["[New file]"] = "[新建文件]",
+    ["Add cursor on previous line"] = "在上一行添加光标",
+    ["Add cursor on next line"] = "在下一行添加光标",
+    ["Add cursor to next match"] = "将光标添加到下一个匹配项",
+    ["Add cursor to previous match"] = "将光标添加到上一个匹配项",
+    ["Skip next match"] = "跳过下一个匹配项",
+    ["Skip previous match"] = "跳过上一个匹配项",
+    ["Add cursor to every match"] = "为每个匹配项添加光标",
+    ["Add cursor with operator"] = "使用操作符添加光标",
+    ["Align cursors"] = "对齐光标",
+    ["Restore cursors"] = "恢复光标",
+    ["Toggle multicursor mode"] = "切换多光标模式",
+    ["Reload supported configuration modules"] = "重新加载支持的配置模块",
+    ["COBOL: continue previous line indentation"] = "COBOL：延续上一行缩进",
+    ["Indent COBOL selection"] = "缩进 COBOL 选区",
+    ["Unindent COBOL selection"] = "减少 COBOL 选区缩进",
+    ["COBOL: open below with current-line indentation"] = "COBOL：在下方按当前行缩进新建行",
+    ["COBOL: open above with current-line indentation"] = "COBOL：在上方按当前行缩进新建行",
+    ["Format entire COBOL buffer"] = "格式化整个 COBOL 缓冲区",
+    ["Calculate Record Layout"] = "计算记录布局",
+    ["COBOL syntax check"] = "COBOL 语法检查",
+    ["Open context menu"] = "打开上下文菜单",
+    ["Open dropbar hierarchy menu"] = "打开 dropbar 层级菜单",
+    ["Lazy"] = "Lazy 插件管理器",
+    ["Location List"] = "位置列表",
+    ["Quickfix List"] = "Quickfix 列表",
+    ["Previous Quickfix"] = "上一个 Quickfix 项",
+    ["Next Quickfix"] = "下一个 Quickfix 项",
+    ["Next Diagnostic"] = "下一个诊断",
+    ["Prev Diagnostic"] = "上一个诊断",
+    ["Next Error"] = "下一个错误",
+    ["Prev Error"] = "上一个错误",
+    ["Next Warning"] = "下一个警告",
+    ["Prev Warning"] = "上一个警告",
+    ["Toggle Spelling"] = "切换拼写检查",
+    ["Toggle Line Wrap"] = "切换自动换行",
+    ["Toggle Relative Line Numbers"] = "切换相对行号",
+    ["Toggle Diagnostics"] = "切换诊断显示",
+    ["Toggle Line Numbers"] = "切换行号",
+    ["Toggle Conceal Level"] = "切换隐藏级别",
+    ["Toggle Tabline"] = "切换标签栏",
+    ["Toggle Treesitter Highlighting"] = "切换 Treesitter 高亮",
+    ["Toggle Dark Background"] = "切换深色背景",
+    ["Toggle Dim Mode"] = "切换暗化模式",
+    ["Toggle Animations"] = "切换动画",
+    ["Toggle Smooth Scrolling"] = "切换平滑滚动",
+    ["Toggle Profiler"] = "切换性能分析器",
+    ["Toggle Profiler Highlights"] = "切换性能分析高亮",
+    ["Toggle Inlay Hints"] = "切换内嵌提示",
+    ["Toggle Window Zoom"] = "切换窗口放大",
+    ["Lazygit (Root Dir)"] = "Lazygit（项目根目录）",
+    ["Lazygit (cwd)"] = "Lazygit（当前目录）",
+    ["Git Log"] = "Git 日志",
+    ["Git Log (cwd)"] = "Git 日志（当前目录）",
+    ["Git Current File History"] = "当前文件 Git 历史",
+    ["Git Browse (copy)"] = "在 Git 浏览器中查看（复制链接）",
+    ["Quit All"] = "退出所有窗口",
+    ["Inspect Pos"] = "检查位置",
+    ["Inspect Tree"] = "检查语法树",
+    ["Colorscheme with Preview"] = "预览并选择配色方案",
+    ["Theme / Colorscheme"] = "主题 / 配色方案",
+    ["Terminal (cwd)"] = "终端（当前目录）",
+    ["Terminal (Root Dir)"] = "终端（项目根目录）",
+    ["Split Window Below"] = "在下方分割窗口",
+    ["Split Window Right"] = "在右侧分割窗口",
+    ["Delete Window"] = "关闭窗口",
+    ["Other Window"] = "切换到其他窗口",
+    ["Window Left"] = "左侧窗口",
+    ["Window Down"] = "下方窗口",
+    ["Window Up"] = "上方窗口",
+    ["Window Right"] = "右侧窗口",
+    ["Move Window Left"] = "将窗口移到左侧",
+    ["Move Window Down"] = "将窗口移到下方",
+    ["Move Window Up"] = "将窗口移到上方",
+    ["Move Window Right"] = "将窗口移到右侧",
+    ["Split Right"] = "向右分割",
+    ["Split Below"] = "向下分割",
+    ["Zen Mode"] = "专注模式",
+    ["Last Tab"] = "最后一个标签页",
+    ["Close Other Tabs"] = "关闭其他标签页",
+    ["First Tab"] = "第一个标签页",
+    ["Next Tab"] = "下一个标签页",
+    ["Close Tab"] = "关闭标签页",
+    ["Previous Tab"] = "上一个标签页",
+    ["Open code reference or go to local definition"] = "打开代码引用或跳转到本地定义",
+    ["Preview code reference or look up keyword"] = "预览代码引用或查询关键词",
+    ["Terminal Right"] = "右侧终端",
+    ["Terminal Bottom"] = "下方终端",
+    ["Copy file (relative path)"] = "复制文件（相对路径）",
+    ["Copy file (absolute path)"] = "复制文件（绝对路径）",
+    ["Copy directory"] = "复制目录",
+    ["Browse Neovim Configuration Files"] = "浏览 Neovim 配置文件",
+    ["Format Current File"] = "格式化当前文件",
+    ["Paste into grep (supports multiline)"] = "粘贴到 grep（支持多行）",
+    ["Paste register into grep (supports multiline)"] = "将寄存器内容粘贴到 grep（支持多行）",
+    ["Paste into search command line (supports multiline)"] = "粘贴到搜索命令行（支持多行）",
+    ["Refresh todos"] = "刷新待办事项",
+    ["Focus history results"] = "聚焦历史搜索结果",
+    ["Cycle search mode"] = "切换搜索模式",
+    ["Select history or result"] = "选择历史记录或结果",
+    ["Create or edit a code reference note"] = "创建或编辑代码引用笔记",
+    ["Open a code reference note"] = "打开代码引用笔记",
+    ["Close current file/window without leaving a lone sidebar"] = "关闭当前文件/窗口且不留下单独的侧栏",
+    ["Write and close current file/window without leaving a lone sidebar"] = "写入并关闭当前文件/窗口且不留下单独的侧栏",
+    ["Insert a todo keyword comment"] = "插入待办关键字注释",
+    ["Delete the todo keyword line under the cursor"] = "删除光标下包含待办关键字的行",
+    ["List every todo in the project"] = "列出项目中的所有待办事项",
+    ["List todos in the current buffer"] = "列出当前缓冲区中的待办事项",
+    ["Open the Todo sidebar"] = "打开待办事项侧栏",
+    ["Next todo keyword"] = "下一个待办关键字",
+    ["Previous todo keyword"] = "上一个待办关键字",
+    ["Select the Neovim UI language"] = "选择 Neovim 界面语言",
+    ["Color Picker (ccc)"] = "颜色选择器（ccc）",
+    ["Color Convert (ccc)"] = "颜色转换（ccc）",
+    ["Aerial (Symbols)"] = "Aerial（符号）",
+    ["vim.snippet"] = "vim.snippet",
+    ["Diffview Open"] = "打开 Diffview",
+    ["Diffview File History (Current File)"] = "Diffview 文件历史（当前文件）",
+    ["Diffview Branch History"] = "Diffview 分支历史",
+    ["Diffview Close"] = "关闭 Diffview",
+    ["Flash"] = "Flash",
+    ["Flash Treesitter"] = "Flash Treesitter",
+    ["Toggle Flash Search"] = "切换 Flash 搜索",
+    ["Toggle Markdown preview"] = "切换 Markdown 预览",
+    ["Toggle Aerial Outline"] = "切换 Aerial 大纲",
+    ["Format COBOL reserved words"] = "格式化 COBOL 保留字",
+    ["Toggle COBOL Guide"] = "切换 COBOL 指引",
+    ["Inspect Hex / EBCDIC / COMP-3"] = "检查 Hex / EBCDIC / COMP-3",
+    ["Toggle Smart CAPS"] = "切换智能大写",
+    ["Toggle Git Signs"] = "切换 Git 标记",
+    ["Toggle Automatic Pairing"] = "切换自动配对",
+    ["Delete current cursor"] = "删除当前光标",
+    ["Session search"] = "搜索会话",
+    ["Save session"] = "保存会话",
+    ["Toggle autosave"] = "切换自动保存",
+    ["Delete session"] = "删除会话",
+    ["Open all folds"] = "展开所有折叠",
+    ["Close all folds"] = "折叠所有内容",
+    ["Fold less"] = "减少折叠",
+    ["Fold more"] = "增加折叠",
+    ["Peek folded lines under cursor"] = "预览光标下方的折叠行",
+    ["AWS service picker"] = "AWS 服务选择器",
+    ["AWS upload current resource"] = "AWS 上传当前资源",
+    ["AWS download current resource"] = "AWS 下载当前资源",
+    ["AWS invoke current resource"] = "AWS 调用当前资源",
+    ["AWS tail logs for current resource"] = "AWS 跟踪当前资源日志",
+    ["AWS refresh current resource"] = "AWS 刷新当前资源",
+    ["AWS resource metadata"] = "AWS 资源元数据",
+    ["AWS CloudFormation"] = "AWS CloudFormation",
+    ["AWS CloudWatch"] = "AWS CloudWatch",
+    ["AWS S3"] = "AWS S3",
+    ["AWS Lambda"] = "AWS Lambda",
+    ["AWS KMS"] = "AWS KMS",
+    ["AWS ACM"] = "AWS ACM",
+    ["AWS Secrets Manager"] = "AWS Secrets Manager",
+    ["AWS CloudFront"] = "AWS CloudFront",
+    ["AWS API Gateway"] = "AWS API Gateway",
+    ["AWS ECS"] = "AWS ECS",
+    ["AWS IAM"] = "AWS IAM",
+    ["AWS VPC"] = "AWS VPC",
+    ["AWS DynamoDB"] = "AWS DynamoDB",
+    ["AWS EC2"] = "AWS EC2",
+    ["Matchup: enable matchparen"] = "Matchup：启用括号匹配",
+    ["Matchup: disable matchparen"] = "Matchup：禁用括号匹配",
+    ["Portal: jump back"] = "Portal：向后跳转",
+    ["Portal: jump forward"] = "Portal：向前跳转",
+    ["Portal: change list"] = "Portal：切换列表",
+    ["Search Word Forward"] = "向前搜索单词",
+    ["Search Word Backward"] = "向后搜索单词",
+    ["Search Partial Word Forward"] = "向前搜索部分单词",
+    ["Search Partial Word Backward"] = "向后搜索部分单词",
+    ["Hover: choose source"] = "悬浮文档：选择来源",
+    ["Close JSON preview"] = "关闭 JSON 预览",
+    ["Preview JSON in a read-only split"] = "在只读分屏中预览 JSON",
+    ["Smart paste after"] = "在后方智能粘贴",
+    ["Smart paste before"] = "在前方智能粘贴",
+    ["Smart paste block"] = "智能粘贴块",
+    ["Smart paste over selection"] = "智能粘贴并覆盖选区",
+    ["Smart paste system clipboard block"] = "智能粘贴系统剪贴板块",
+    ["Todo: insert TODO"] = "待办：插入 TODO",
+    ["Todo: insert HACK"] = "待办：插入 HACK",
+    ["Todo: insert WARN"] = "待办：插入 WARN",
+    ["Todo: insert PERF"] = "待办：插入 PERF",
+    ["Todo: insert NOTE"] = "待办：插入 NOTE",
+    ["Todo: insert TEST"] = "待办：插入 TEST",
+    ["Todo: list project"] = "待办：列出项目事项",
+    ["Todo: list buffer"] = "待办：列出缓冲区事项",
+    ["Todo: delete line"] = "待办：删除所在行",
+    ["Reference: create function note"] = "引用：创建函数笔记",
+    ["Reference: create line note"] = "引用：创建行笔记",
+    ["Reference: open note"] = "引用：打开笔记",
+    ["Reference: search project notes"] = "引用：搜索项目笔记",
+    ["Reference: back to source"] = "引用：返回源代码",
+    ["Reference: check links"] = "引用：检查链接",
+    ["Todo: sidebar"] = "待办：侧栏",
+    ["Todo: next"] = "待办：下一个",
+    ["Todo: previous"] = "待办：上一个",
+    ["Preview code reference, show hover, or VimQuest hint"] = "预览代码引用、显示悬浮文档或查看 VimQuest 提示",
+    ["whitespace"] = "空白字符",
+    ["\" string"] = "双引号字符串",
+    ["' string"] = "单引号字符串",
+    ["() block"] = "() 块",
+    ["() block with ws"] = "带空白的 () 块",
+    ["<> block"] = "<> 块",
+    ["<> block with ws"] = "带空白的 <> 块",
+    ["user prompt"] = "用户提示",
+    ["use/call without dot"] = "不带点号的使用/调用",
+    ["[] block"] = "[] 块",
+    ["[] block with ws"] = "带空白的 [] 块",
+    ["underscore"] = "下划线",
+    ["` string"] = "反引号字符串",
+    ["argument"] = "参数",
+    [")]} block"] = ")]} 块",
+    ["class"] = "类",
+    ["digit(s)"] = "数字",
+    ["CamelCase / snake_case"] = "CamelCase / snake_case",
+    ["function"] = "函数",
+    ["entire file"] = "整个文件",
+    ["indent"] = "缩进",
+    ["block, conditional, loop"] = "块、条件语句、循环",
+    ["quote `\\"] = "引号 `\\",
+    ["tag"] = "标签",
+    ["use/call"] = "使用/调用",
+    ["{} block"] = "{} 块",
+    ["{} with ws"] = "带空白的 {} 块",
+    ["Statusline menu navigation"] = "状态栏菜单导航",
+    ["quote `\"'"] = "引号 `\"'",
+    ["Failed to create assets directory: %s"] = "创建 assets 目录失败：%s",
+    ["Failed to copy image: %s"] = "复制图片失败：%s",
   },
   ja = {
     ["Select Neovim UI language"] = "Neovim の UI 言語を選択",
@@ -656,6 +892,242 @@ local translations = {
     ["Toggle Sidebar"] = "サイドバーを切り替え",
     [" Search history "] = " 検索履歴 ",
     [" Search history: %s "] = " 検索履歴：%s ",
+    ["Blink completion menu navigation"] = "Blink 補完メニューのナビゲーション",
+    ["Clear BufferLine mouse drag handler"] = "BufferLine のマウスドラッグ処理を解除",
+    ["Paste image into Markdown assets/ directory"] = "画像を Markdown assets/ ディレクトリに貼り付け",
+    ["Convert image path on current line to Markdown assets/ link"] = "現在行の画像パスを Markdown assets/ リンクに変換",
+    ["Paste image to assets/ and insert Markdown link"] = "画像を assets/ に貼り付けて Markdown リンクを挿入",
+    ["Convert image path under cursor to assets/ link"] = "カーソル下の画像パスを assets/ リンクに変換",
+    ["Center buffer tabs on the newly selected buffer"] = "選択したバッファーが中央になるようタブを配置",
+    ["[New file]"] = "[新規ファイル]",
+    ["Add cursor on previous line"] = "前の行にカーソルを追加",
+    ["Add cursor on next line"] = "次の行にカーソルを追加",
+    ["Add cursor to next match"] = "次の一致箇所にカーソルを追加",
+    ["Add cursor to previous match"] = "前の一致箇所にカーソルを追加",
+    ["Skip next match"] = "次の一致箇所をスキップ",
+    ["Skip previous match"] = "前の一致箇所をスキップ",
+    ["Add cursor to every match"] = "すべての一致箇所にカーソルを追加",
+    ["Add cursor with operator"] = "オペレーターでカーソルを追加",
+    ["Align cursors"] = "カーソルを整列",
+    ["Restore cursors"] = "カーソルを復元",
+    ["Toggle multicursor mode"] = "マルチカーソルモードを切り替え",
+    ["Reload supported configuration modules"] = "対応する設定モジュールを再読み込み",
+    ["COBOL: continue previous line indentation"] = "COBOL：前の行のインデントを引き継ぐ",
+    ["Indent COBOL selection"] = "COBOL の選択範囲をインデント",
+    ["Unindent COBOL selection"] = "COBOL の選択範囲のインデントを解除",
+    ["COBOL: open below with current-line indentation"] = "COBOL：現在行のインデントで下に行を開く",
+    ["COBOL: open above with current-line indentation"] = "COBOL：現在行のインデントで上に行を開く",
+    ["Format entire COBOL buffer"] = "COBOL バッファー全体を整形",
+    ["Calculate Record Layout"] = "レコードレイアウトを計算",
+    ["COBOL syntax check"] = "COBOL 構文チェック",
+    ["Open context menu"] = "コンテキストメニューを開く",
+    ["Open dropbar hierarchy menu"] = "dropbar の階層メニューを開く",
+    ["Lazy"] = "Lazy プラグイン管理",
+    ["Location List"] = "ロケーションリスト",
+    ["Quickfix List"] = "Quickfix リスト",
+    ["Previous Quickfix"] = "前の Quickfix 項目",
+    ["Next Quickfix"] = "次の Quickfix 項目",
+    ["Next Diagnostic"] = "次の診断",
+    ["Prev Diagnostic"] = "前の診断",
+    ["Next Error"] = "次のエラー",
+    ["Prev Error"] = "前のエラー",
+    ["Next Warning"] = "次の警告",
+    ["Prev Warning"] = "前の警告",
+    ["Toggle Spelling"] = "スペルチェックを切り替え",
+    ["Toggle Line Wrap"] = "行の折り返しを切り替え",
+    ["Toggle Relative Line Numbers"] = "相対行番号を切り替え",
+    ["Toggle Diagnostics"] = "診断表示を切り替え",
+    ["Toggle Line Numbers"] = "行番号を切り替え",
+    ["Toggle Conceal Level"] = "Conceal レベルを切り替え",
+    ["Toggle Tabline"] = "タブラインを切り替え",
+    ["Toggle Treesitter Highlighting"] = "Treesitter のハイライトを切り替え",
+    ["Toggle Dark Background"] = "暗色背景を切り替え",
+    ["Toggle Dim Mode"] = "Dim モードを切り替え",
+    ["Toggle Animations"] = "アニメーションを切り替え",
+    ["Toggle Smooth Scrolling"] = "スムーズスクロールを切り替え",
+    ["Toggle Profiler"] = "プロファイラーを切り替え",
+    ["Toggle Profiler Highlights"] = "プロファイラーのハイライトを切り替え",
+    ["Toggle Inlay Hints"] = "インレイヒントを切り替え",
+    ["Toggle Window Zoom"] = "ウィンドウ拡大を切り替え",
+    ["Lazygit (Root Dir)"] = "Lazygit（プロジェクトルート）",
+    ["Lazygit (cwd)"] = "Lazygit（現在のディレクトリ）",
+    ["Git Log"] = "Git ログ",
+    ["Git Log (cwd)"] = "Git ログ（現在のディレクトリ）",
+    ["Git Current File History"] = "現在のファイルの Git 履歴",
+    ["Git Browse (copy)"] = "Git で表示（リンクをコピー）",
+    ["Quit All"] = "すべて終了",
+    ["Inspect Pos"] = "位置を調査",
+    ["Inspect Tree"] = "構文ツリーを調査",
+    ["Colorscheme with Preview"] = "配色をプレビューして選択",
+    ["Theme / Colorscheme"] = "テーマ / 配色",
+    ["Terminal (cwd)"] = "ターミナル（現在のディレクトリ）",
+    ["Terminal (Root Dir)"] = "ターミナル（プロジェクトルート）",
+    ["Split Window Below"] = "下にウィンドウを分割",
+    ["Split Window Right"] = "右にウィンドウを分割",
+    ["Delete Window"] = "ウィンドウを閉じる",
+    ["Other Window"] = "別のウィンドウに切り替え",
+    ["Window Left"] = "左のウィンドウ",
+    ["Window Down"] = "下のウィンドウ",
+    ["Window Up"] = "上のウィンドウ",
+    ["Window Right"] = "右のウィンドウ",
+    ["Move Window Left"] = "ウィンドウを左へ移動",
+    ["Move Window Down"] = "ウィンドウを下へ移動",
+    ["Move Window Up"] = "ウィンドウを上へ移動",
+    ["Move Window Right"] = "ウィンドウを右へ移動",
+    ["Split Right"] = "右に分割",
+    ["Split Below"] = "下に分割",
+    ["Zen Mode"] = "集中モード",
+    ["Last Tab"] = "最後のタブ",
+    ["Close Other Tabs"] = "他のタブを閉じる",
+    ["First Tab"] = "最初のタブ",
+    ["Next Tab"] = "次のタブ",
+    ["Close Tab"] = "タブを閉じる",
+    ["Previous Tab"] = "前のタブ",
+    ["Open code reference or go to local definition"] = "コード参照を開く、またはローカル定義へ移動",
+    ["Preview code reference or look up keyword"] = "コード参照をプレビュー、またはキーワードを検索",
+    ["Terminal Right"] = "右側のターミナル",
+    ["Terminal Bottom"] = "下側のターミナル",
+    ["Copy file (relative path)"] = "ファイルをコピー（相対パス）",
+    ["Copy file (absolute path)"] = "ファイルをコピー（絶対パス）",
+    ["Copy directory"] = "ディレクトリをコピー",
+    ["Browse Neovim Configuration Files"] = "Neovim 設定ファイルを参照",
+    ["Format Current File"] = "現在のファイルを整形",
+    ["Paste into grep (supports multiline)"] = "grep に貼り付け（複数行対応）",
+    ["Paste register into grep (supports multiline)"] = "レジスターを grep に貼り付け（複数行対応）",
+    ["Paste into search command line (supports multiline)"] = "検索コマンドラインに貼り付け（複数行対応）",
+    ["Refresh todos"] = "Todo を更新",
+    ["Focus history results"] = "履歴の検索結果にフォーカス",
+    ["Cycle search mode"] = "検索モードを切り替え",
+    ["Select history or result"] = "履歴または結果を選択",
+    ["Create or edit a code reference note"] = "コード参照ノートを作成または編集",
+    ["Open a code reference note"] = "コード参照ノートを開く",
+    ["Close current file/window without leaving a lone sidebar"] = "単独のサイドバーを残さず現在のファイル/ウィンドウを閉じる",
+    ["Write and close current file/window without leaving a lone sidebar"] = "単独のサイドバーを残さず現在のファイル/ウィンドウを書き込んで閉じる",
+    ["Insert a todo keyword comment"] = "Todo キーワードのコメントを挿入",
+    ["Delete the todo keyword line under the cursor"] = "カーソル下の Todo キーワード行を削除",
+    ["List every todo in the project"] = "プロジェクト内のすべての Todo を一覧表示",
+    ["List todos in the current buffer"] = "現在のバッファーの Todo を一覧表示",
+    ["Open the Todo sidebar"] = "Todo サイドバーを開く",
+    ["Next todo keyword"] = "次の Todo キーワード",
+    ["Previous todo keyword"] = "前の Todo キーワード",
+    ["Select the Neovim UI language"] = "Neovim の UI 言語を選択",
+    ["Color Picker (ccc)"] = "カラーピッカー（ccc）",
+    ["Color Convert (ccc)"] = "色変換（ccc）",
+    ["Aerial (Symbols)"] = "Aerial（シンボル）",
+    ["vim.snippet"] = "vim.snippet",
+    ["Diffview Open"] = "Diffview を開く",
+    ["Diffview File History (Current File)"] = "Diffview ファイル履歴（現在のファイル）",
+    ["Diffview Branch History"] = "Diffview ブランチ履歴",
+    ["Diffview Close"] = "Diffview を閉じる",
+    ["Flash"] = "Flash",
+    ["Flash Treesitter"] = "Flash Treesitter",
+    ["Toggle Flash Search"] = "Flash 検索を切り替え",
+    ["Toggle Markdown preview"] = "Markdown プレビューを切り替え",
+    ["Toggle Aerial Outline"] = "Aerial アウトラインを切り替え",
+    ["Format COBOL reserved words"] = "COBOL の予約語を整形",
+    ["Toggle COBOL Guide"] = "COBOL ガイドを切り替え",
+    ["Inspect Hex / EBCDIC / COMP-3"] = "Hex / EBCDIC / COMP-3 を調査",
+    ["Toggle Smart CAPS"] = "Smart CAPS を切り替え",
+    ["Toggle Git Signs"] = "Git Signs を切り替え",
+    ["Toggle Automatic Pairing"] = "自動ペア入力を切り替え",
+    ["Delete current cursor"] = "現在のカーソルを削除",
+    ["Session search"] = "セッションを検索",
+    ["Save session"] = "セッションを保存",
+    ["Toggle autosave"] = "自動保存を切り替え",
+    ["Delete session"] = "セッションを削除",
+    ["Open all folds"] = "すべての折りたたみを開く",
+    ["Close all folds"] = "すべて折りたたむ",
+    ["Fold less"] = "折りたたみを減らす",
+    ["Fold more"] = "折りたたみを増やす",
+    ["Peek folded lines under cursor"] = "カーソル下の折りたたまれた行をプレビュー",
+    ["AWS service picker"] = "AWS サービス選択",
+    ["AWS upload current resource"] = "AWS 現在のリソースをアップロード",
+    ["AWS download current resource"] = "AWS 現在のリソースをダウンロード",
+    ["AWS invoke current resource"] = "AWS 現在のリソースを呼び出す",
+    ["AWS tail logs for current resource"] = "AWS 現在のリソースのログを追跡",
+    ["AWS refresh current resource"] = "AWS 現在のリソースを更新",
+    ["AWS resource metadata"] = "AWS リソースのメタデータ",
+    ["AWS CloudFormation"] = "AWS CloudFormation",
+    ["AWS CloudWatch"] = "AWS CloudWatch",
+    ["AWS S3"] = "AWS S3",
+    ["AWS Lambda"] = "AWS Lambda",
+    ["AWS KMS"] = "AWS KMS",
+    ["AWS ACM"] = "AWS ACM",
+    ["AWS Secrets Manager"] = "AWS Secrets Manager",
+    ["AWS CloudFront"] = "AWS CloudFront",
+    ["AWS API Gateway"] = "AWS API Gateway",
+    ["AWS ECS"] = "AWS ECS",
+    ["AWS IAM"] = "AWS IAM",
+    ["AWS VPC"] = "AWS VPC",
+    ["AWS DynamoDB"] = "AWS DynamoDB",
+    ["AWS EC2"] = "AWS EC2",
+    ["Matchup: enable matchparen"] = "Matchup：括弧マッチを有効化",
+    ["Matchup: disable matchparen"] = "Matchup：括弧マッチを無効化",
+    ["Portal: jump back"] = "Portal：前の位置へ移動",
+    ["Portal: jump forward"] = "Portal：次の位置へ移動",
+    ["Portal: change list"] = "Portal：リストを切り替え",
+    ["Search Word Forward"] = "単語を前方検索",
+    ["Search Word Backward"] = "単語を後方検索",
+    ["Search Partial Word Forward"] = "単語の一部を前方検索",
+    ["Search Partial Word Backward"] = "単語の一部を後方検索",
+    ["Hover: choose source"] = "ホバー：情報源を選択",
+    ["Close JSON preview"] = "JSON プレビューを閉じる",
+    ["Preview JSON in a read-only split"] = "読み取り専用の分割ウィンドウで JSON をプレビュー",
+    ["Smart paste after"] = "後ろにスマート貼り付け",
+    ["Smart paste before"] = "前にスマート貼り付け",
+    ["Smart paste block"] = "ブロックをスマート貼り付け",
+    ["Smart paste over selection"] = "選択範囲をスマート貼り付けで置換",
+    ["Smart paste system clipboard block"] = "システムクリップボードのブロックをスマート貼り付け",
+    ["Todo: insert TODO"] = "Todo：TODO を挿入",
+    ["Todo: insert HACK"] = "Todo：HACK を挿入",
+    ["Todo: insert WARN"] = "Todo：WARN を挿入",
+    ["Todo: insert PERF"] = "Todo：PERF を挿入",
+    ["Todo: insert NOTE"] = "Todo：NOTE を挿入",
+    ["Todo: insert TEST"] = "Todo：TEST を挿入",
+    ["Todo: list project"] = "Todo：プロジェクトを一覧表示",
+    ["Todo: list buffer"] = "Todo：バッファーを一覧表示",
+    ["Todo: delete line"] = "Todo：行を削除",
+    ["Reference: create function note"] = "参照：関数ノートを作成",
+    ["Reference: create line note"] = "参照：行ノートを作成",
+    ["Reference: open note"] = "参照：ノートを開く",
+    ["Reference: search project notes"] = "参照：プロジェクトのノートを検索",
+    ["Reference: back to source"] = "参照：ソースに戻る",
+    ["Reference: check links"] = "参照：リンクを確認",
+    ["Todo: sidebar"] = "Todo：サイドバー",
+    ["Todo: next"] = "Todo：次へ",
+    ["Todo: previous"] = "Todo：前へ",
+    ["Preview code reference, show hover, or VimQuest hint"] = "コード参照をプレビュー、ホバーを表示、または VimQuest のヒントを確認",
+    ["whitespace"] = "空白文字",
+    ["\" string"] = "ダブルクォート文字列",
+    ["' string"] = "シングルクォート文字列",
+    ["() block"] = "() ブロック",
+    ["() block with ws"] = "空白付き () ブロック",
+    ["<> block"] = "<> ブロック",
+    ["<> block with ws"] = "空白付き <> ブロック",
+    ["user prompt"] = "ユーザープロンプト",
+    ["use/call without dot"] = "ドットなしで使用/呼び出し",
+    ["[] block"] = "[] ブロック",
+    ["[] block with ws"] = "空白付き [] ブロック",
+    ["underscore"] = "アンダースコア",
+    ["` string"] = "バッククォート文字列",
+    ["argument"] = "引数",
+    [")]} block"] = ")]} ブロック",
+    ["class"] = "クラス",
+    ["digit(s)"] = "数字",
+    ["CamelCase / snake_case"] = "CamelCase / snake_case",
+    ["function"] = "関数",
+    ["entire file"] = "ファイル全体",
+    ["indent"] = "インデント",
+    ["block, conditional, loop"] = "ブロック、条件分岐、ループ",
+    ["quote `\\"] = "引用符 `\\",
+    ["tag"] = "タグ",
+    ["use/call"] = "使用/呼び出し",
+    ["{} block"] = "{} ブロック",
+    ["{} with ws"] = "空白付き {} ブロック",
+    ["Statusline menu navigation"] = "ステータスラインメニューの操作",
+    ["quote `\"'"] = "引用符 `\"'",
+    ["Failed to create assets directory: %s"] = "assets ディレクトリの作成に失敗しました：%s",
+    ["Failed to copy image: %s"] = "画像のコピーに失敗しました：%s",
   },
 }
 
@@ -696,6 +1168,80 @@ function M.on_change(name, callback)
   listeners[name] = callback
 end
 local adapters = {}
+local tracked_keymaps = {}
+local mode_aliases = { v = { "x", "s" }, ["!"] = { "i", "c" }, [""] = { "n", "x", "s", "o" } }
+
+local function termcodes(text)
+  return vim.api.nvim_replace_termcodes(text, true, true, true)
+end
+
+local function normalize_lhs(lhs)
+  lhs = lhs:gsub("<leader>", function() return vim.g.mapleader or "\\" end)
+  lhs = lhs:gsub("<localleader>", function() return vim.g.maplocalleader or "\\" end)
+  return termcodes(lhs)
+end
+
+local function expand_modes(mode)
+  local result = {}
+  for _, item in ipairs(type(mode) == "table" and mode or { mode }) do
+    for _, actual in ipairs(mode_aliases[item] or { item }) do
+      result[#result + 1] = actual
+    end
+  end
+  return result
+end
+
+local function buffer_id(opts)
+  local buffer = opts and opts.buffer
+  if buffer == true or buffer == 0 then return vim.api.nvim_get_current_buf() end
+  return type(buffer) == "number" and buffer > 0 and buffer or nil
+end
+
+local function keymap_id(mode, lhs, buffer)
+  return tostring(buffer or 0) .. "\0" .. mode .. "\0" .. normalize_lhs(lhs)
+end
+
+local function current_keymap(entry)
+  local maps
+  if entry.buffer then
+    if not vim.api.nvim_buf_is_valid(entry.buffer) then return end
+    maps = vim.api.nvim_buf_get_keymap(entry.buffer, entry.mode)
+  else
+    maps = vim.api.nvim_get_keymap(entry.mode)
+  end
+  for _, mapping in ipairs(maps) do
+    if normalize_lhs(mapping.lhs) == entry.normalized_lhs then return mapping end
+  end
+end
+
+local function same_action(entry, mapping)
+  if type(entry.rhs) == "function" then
+    if type(mapping.callback) == "function" then return mapping.callback == entry.rhs end
+    return mapping.rhs == nil or mapping.rhs == ""
+  end
+  if type(entry.rhs) == "string" and type(mapping.rhs) == "string" then
+    return mapping.rhs == entry.rhs or termcodes(mapping.rhs) == termcodes(entry.rhs)
+  end
+  return true
+end
+
+function M.refresh_keymap_descriptions()
+  local set = adapters.keymap_base
+  if not set then return end
+  for id, entry in pairs(tracked_keymaps) do
+    local current = current_keymap(entry)
+    if not current or current.desc ~= entry.applied_desc or not same_action(entry, current) then
+      tracked_keymaps[id] = nil
+    else
+      local desc = M.t(entry.source_desc)
+      if desc ~= entry.applied_desc then
+        local opts = vim.tbl_extend("force", {}, entry.opts, { desc = desc })
+        set(entry.mode, entry.lhs, entry.rhs, opts)
+        entry.applied_desc = desc
+      end
+    end
+  end
+end
 
 function M.install_vim_ui_adapters()
   local notify = vim.notify
@@ -754,6 +1300,41 @@ function M.install_vim_ui_adapters()
     end
     vim.ui.select = adapters.select
   end
+  local keymap_set = vim.keymap.set
+  if keymap_set ~= adapters.keymap then
+    local previous = keymap_set
+    adapters.keymap_base = previous
+    adapters.keymap = function(mode, lhs, rhs, opts)
+      local source_desc = opts and opts.desc
+      local buffer = buffer_id(opts)
+      local set_opts, applied_desc = opts, nil
+      if type(source_desc) == "string" then
+        applied_desc = M.t(source_desc)
+        set_opts = vim.tbl_extend("force", {}, opts, { desc = applied_desc })
+        if buffer then set_opts.buffer = buffer end
+      end
+      local result = previous(mode, lhs, rhs, set_opts)
+      if type(source_desc) == "string" then
+        local saved_opts = vim.tbl_extend("force", {}, opts, { desc = source_desc })
+        if buffer then saved_opts.buffer = buffer end
+        for _, actual_mode in ipairs(expand_modes(mode)) do
+          local id = keymap_id(actual_mode, lhs, buffer)
+          tracked_keymaps[id] = {
+            mode = actual_mode,
+            lhs = lhs,
+            normalized_lhs = normalize_lhs(lhs),
+            buffer = buffer,
+            rhs = rhs,
+            opts = saved_opts,
+            source_desc = source_desc,
+            applied_desc = applied_desc,
+          }
+        end
+      end
+      return result
+    end
+    vim.keymap.set = adapters.keymap
+  end
 end
 
 function M.set(locale)
@@ -769,6 +1350,7 @@ function M.set(locale)
   M.current = locale
   vim.g.nvim_ui_language = locale
   M.install_vim_ui_adapters()
+  M.refresh_keymap_descriptions()
   for _, callback in pairs(listeners) do callback(locale) end
   vim.notify(M.fmt("Neovim UI language set to %s", locale_names[locale]), vim.log.levels.INFO)
   return true

@@ -15,7 +15,6 @@
 
 local reload = require("config.reload")
 local map = reload.mapper("defaults")
-local ui = require("config.ui_language")
 reload.setup()
 
 local git_root = function()
@@ -168,8 +167,8 @@ map("n", "<leader>K", "<cmd>norm! K<cr>", { desc = "Keywordprg" })
 map("x", "<", "<gv")
 map("x", ">", ">gv")
 
-map("n", "<leader>uM", function() require("config.mode").toggle() end, { desc = ui.t("Toggle Editor Mode (restart)") })
-map("n", "<leader>uE", function() vim.cmd("NvimLanguage") end, { desc = ui.t("Choose UI language") })
+map("n", "<leader>uM", function() require("config.mode").toggle() end, { desc = "Toggle Editor Mode (restart)" })
+map("n", "<leader>uE", function() vim.cmd("NvimLanguage") end, { desc = "Choose UI language" })
 
 ------------------- lazy ------------------------------------------------------
 map("n", "<leader>l", "<cmd>Lazy<cr>", { desc = "Lazy" })

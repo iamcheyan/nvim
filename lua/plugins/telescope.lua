@@ -4,7 +4,7 @@ return {
     "nvim-telescope/telescope.nvim",
     cmd = "Telescope",
     keys = {
-      { "<leader>bl", "<cmd>Telescope find_files<cr>", desc = ui.t("Files (Telescope)") },
+      { "<leader>bl", "<cmd>Telescope find_files<cr>", desc = "Files (Telescope)" },
     },
     dependencies = {
       "nvim-lua/plenary.nvim",

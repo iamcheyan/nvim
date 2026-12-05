@@ -97,7 +97,7 @@ function M.save_image_to_assets(source_path, bufnr)
   local assets_dir = vim.fs.joinpath(doc_dir, "assets")
   local ok, mkdir_err = pcall(vim.fn.mkdir, assets_dir, "p")
   if not ok then
-    return nil, "Failed to create assets directory: " .. tostring(mkdir_err)
+    return nil, ui.fmt("Failed to create assets directory: %s", tostring(mkdir_err))
   end
 
   local ext = source_path:match("%.([%a%d]+)$") or "png"
@@ -105,7 +105,7 @@ function M.save_image_to_assets(source_path, bufnr)
 
   local copy_ok, copy_err = vim.uv.fs_copyfile(source_path, full_path)
   if not copy_ok then
-    return nil, "Failed to copy image: " .. tostring(copy_err)
+    return nil, ui.fmt("Failed to copy image: %s", tostring(copy_err))
   end
 
   return "assets/" .. filename, nil

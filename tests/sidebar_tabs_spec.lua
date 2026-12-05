@@ -1,7 +1,10 @@
 -- Run: nvim --headless -u NONE -l tests/sidebar_tabs_spec.lua
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":h:h")
 vim.opt.rtp:prepend(root)
-for _, name in ipairs({ "neo-tree.nvim", "plenary.nvim", "nui.nvim", "nvim-web-devicons", "bufferline.nvim", "aerial.nvim" }) do
+vim.env.NVIM_MODE = "full"
+local ui = require("config.ui_language")
+vim.g.nvim_ui_language = "ja"
+for _, name in ipairs({ "neo-tree.nvim", "plenary.nvim", "nui.nvim", "nvim-web-devicons", "bufferline.nvim", "aerial.nvim", "todo-comments.nvim" }) do
   vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/" .. name)
 end
 vim.o.foldcolumn = "1"
@@ -59,12 +62,10 @@ local function check(source)
     "symbols must have a one-cell left inset and tree sources must have no gutter")
   local offset = require("bufferline.offset").get()
   local rendered = vim.api.nvim_eval_statusline(offset.left, { use_tabline = true, maxwidth = offset.left_size })
-  for _, label in ipairs({ "File", "Bufs", "Git", "Syms" }) do
-    assert(rendered.str:find(label, 1, true), "missing " .. label)
+  for _, label in ipairs({ ui.t("File"), ui.t("Todo"), ui.t("Git"), ui.t("Syms") }) do
+    assert(rendered.str:find(label, 1, true), "missing " .. label .. ": " .. rendered.str)
   end
-  for _, icon in ipairs({ "󰉓", "󰈚", "󰊢", "󰘦" }) do
-    assert(rendered.str:find(icon, 1, true), "missing source icon " .. icon)
-  end
+  assert(not rendered.str:find("󰉓", 1, true), "wide Japanese labels must hide icons instead of clipping text")
   assert(rendered.width == offset.left_size, "tab width must match sidebar width")
   if source == "symbols" then
     check_symbols_inset(sidebar)
@@ -73,7 +74,7 @@ local function check(source)
   end
 end
 for _ = 1, 6 do
-  for _, source in ipairs({ "filesystem", "symbols", "buffers", "symbols", "git_status" }) do check(source) end
+  for _, source in ipairs({ "filesystem", "symbols", "todos", "symbols", "git_status" }) do check(source) end
 end
 _G.__sidebar_source_click(4, 1, "l")
 assert(vim.api.nvim_get_current_win() == editor, "sidebar tab clicks must preserve the right editor's focus")

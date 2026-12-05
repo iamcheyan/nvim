@@ -3,7 +3,7 @@
 -- Cross-session persistence: use the same XDG_STATE_HOME, JSON_PREVIEW_FILE,
 -- and run once with JSON_PREVIEW_PHASE=save, then once with phase=restore.
 assert(vim.fn.exists(':JsonPreview') == 2, 'JsonPreview must be available on demand')
-assert(vim.fn.maparg('<leader>jv', 'n', false, true).desc == 'JSON: Preview in split')
+assert(vim.fn.maparg("<leader>jv", "n", false, true).desc == require("config.ui_language").t("JSON: Preview in split"))
 local function keys(sequence)
   vim.api.nvim_feedkeys(vim.keycode(sequence), 'xt', false)
 end

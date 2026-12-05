@@ -4,6 +4,7 @@ local this_file = debug.getinfo(1, "S").source:sub(2)
 local nvim_root = vim.fn.fnamemodify(this_file, ":h:h")
 vim.opt.runtimepath:prepend(nvim_root)
 package.path = nvim_root .. "/lua/?.lua;" .. nvim_root .. "/lua/?/init.lua;" .. package.path
+vim.g.nvim_ui_language = "en"
 vim.cmd("filetype plugin indent on")
 dofile(nvim_root .. "/lua/config/options.lua")
 
@@ -61,7 +62,7 @@ vim.api.nvim_buf_set_lines(procedure_buf, 0, -1, false, {
 vim.bo[procedure_buf].filetype = "cobol"
 local procedure_lines = vim.api.nvim_buf_get_lines(procedure_buf, 0, -1, false)
 local o_map = vim.fn.maparg("o", "n", false, true)
-assert(o_map.buffer == 1 and o_map.desc == "COBOL: open below with current-line indentation", "o should use the COBOL line-open mapping")
+assert(o_map.buffer == 1 and o_map.desc == require("config.ui_language").t("COBOL: open below with current-line indentation"), "o should use the COBOL line-open mapping")
 vim.api.nvim_set_current_buf(procedure_buf)
 vim.api.nvim_win_set_cursor(0, { 3, #procedure_lines[3] })
 vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("oDISPLAY WS-READY.<Esc>", true, false, true), "xt", false)
@@ -76,7 +77,7 @@ vim.api.nvim_buf_set_lines(procedure_buf, 0, -1, false, {
 })
 vim.api.nvim_win_set_cursor(0, { 3, 0 })
 local O_map = vim.fn.maparg("O", "n", false, true)
-assert(O_map.buffer == 1 and O_map.desc == "COBOL: open above with current-line indentation", "O should use current-line indentation")
+assert(O_map.buffer == 1 and O_map.desc == require("config.ui_language").t("COBOL: open above with current-line indentation"), "O should use current-line indentation")
 vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("OIF WS-READY = 'Y'<Esc>", true, false, true), "xt", false)
 local after_O = vim.api.nvim_buf_get_lines(procedure_buf, 0, -1, false)
 assert(after_O[3]:gsub("^[ \\t]*", "") == "IF WS-READY = 'Y'", "O should preserve typed text")

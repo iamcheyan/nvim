@@ -1,5 +1,6 @@
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":h:h")
 vim.opt.runtimepath:prepend(root)
+local ui = require("config.ui_language")
 
 local source = vim.api.nvim_get_current_win()
 vim.bo.tabstop = 4
@@ -25,15 +26,15 @@ local function action(label)
 end
 local original_input = vim.ui.input
 vim.ui.input = function(_, done) done("2") end
-action("Go to line…")()
+action(ui.t("Go to line…"))()
 assert(vim.api.nvim_win_get_cursor(source)[1] == 2, "line navigation must use the editor window")
 vim.api.nvim_win_set_cursor(source, { 1, 0 })
 vim.ui.input = function(_, done) done("5") end
-action("Go to column…")()
+action(ui.t("Go to column…"))()
 assert(vim.api.nvim_win_get_cursor(source)[2] == 2, "column navigation must account for tabs and double-width text")
 vim.ui.input = function(_, done) done(nil) end
 local before = vim.api.nvim_win_get_cursor(source)
-action("Go to column…")()
+action(ui.t("Go to column…"))()
 assert(vim.deep_equal(before, vim.api.nvim_win_get_cursor(source)), "cancel must preserve the cursor")
 vim.ui.input = original_input
 menu.open = original_open

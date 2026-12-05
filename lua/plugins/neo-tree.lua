@@ -27,29 +27,29 @@ return {
         function()
           require("neo-tree.command").execute({ toggle = true, dir = project_root() })
         end,
-        desc = ui.t("Explorer NeoTree (Root Dir)"),
+        desc = "Explorer NeoTree (Root Dir)",
       },
       {
         "<leader>fE",
         function()
           require("neo-tree.command").execute({ toggle = true, dir = vim.uv.cwd() })
         end,
-        desc = ui.t("Explorer NeoTree (cwd)"),
+        desc = "Explorer NeoTree (cwd)",
       },
-      { "<leader>e", "<leader>fE", desc = ui.t("Explorer NeoTree (cwd)"), remap = true },
+      { "<leader>e", "<leader>fE", desc = "Explorer NeoTree (cwd)", remap = true },
       {
         "<leader>ge",
         function()
           require("neo-tree.command").execute({ source = "git_status", toggle = true })
         end,
-        desc = ui.t("Git Explorer"),
+        desc = "Git Explorer",
       },
       {
         "<leader>be",
         function()
           require("neo-tree.command").execute({ source = "todos", toggle = true })
         end,
-        desc = ui.t("Todo Explorer"),
+        desc = "Todo Explorer",
       },
     },
     opts = {

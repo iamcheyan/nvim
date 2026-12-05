@@ -209,7 +209,7 @@ local _, diag_hl, diag_bar = dropbar_text()
 assert(diag_hl:find("DropBarContextErrorBadge", 1, true), diag_hl)
 diag_bar.components[#diag_bar.components]:on_click(nil, 1, "l", "")
 local qf = vim.fn.getqflist({ title = 0, items = 0 })
-assert(qf.title == "Errors in current buffer", "diagnostic click must fill the quickfix list")
+assert(qf.title == require("config.ui_language").t("Errors in current buffer"), "diagnostic click must fill the quickfix list")
 assert(#qf.items == 1, "diagnostic click must list the buffer error")
 
 -- Plain text does not keep an empty context row.

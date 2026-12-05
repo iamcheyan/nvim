@@ -1,6 +1,7 @@
 -- Run with an empty XDG_STATE_HOME: nvim --headless -u NONE -l tests/editor_mode_spec.lua
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':h:h')
 vim.opt.rtp:prepend(root)
+vim.g.nvim_ui_language = "en"
 vim.env.NVIM_MODE = nil
 local mode = require('config.mode')
 assert(mode.current == 'full', 'fresh installations default to enhanced mode')
