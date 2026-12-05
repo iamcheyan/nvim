@@ -202,7 +202,7 @@ return {
       local pending
       vim.paste = function(lines, phase)
         local mode = vim.api.nvim_get_mode().mode
-        if vim.fn.getcmdtype() ~= "" or vim.bo.buftype == "terminal" then
+        if vim.fn.getcmdtype() ~= "" or vim.bo.buftype == "terminal" or vim.bo.buftype == "prompt" then
           return native_paste(lines, phase)
         end
         if phase == 1 then pending = {} end
@@ -301,6 +301,14 @@ return {
       vim.keymap.set("x", "<Plug>(smart-paste-clipboard-visual)", paste_visual_clipboard, { desc = "Smart paste clipboard over selection" })
 
       vim.keymap.set("i", "<Plug>(smart-paste-clipboard-insert)", function()
+        if vim.bo.buftype == "prompt" then
+          local text = vim.fn.getreg("+")
+          if not text or text == "" then text = vim.fn.getreg('"') end
+          if text and text ~= "" then
+            vim.api.nvim_paste(text, false, -1)
+          end
+          return
+        end
         local lines = clipboard_lines("+")
         if not lines then return end
         if #lines == 1 then

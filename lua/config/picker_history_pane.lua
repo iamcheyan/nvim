@@ -154,7 +154,7 @@ function M.configure(opts)
   local sort = config.sort(opts)
   local format = config.format(opts)
   local preview = config.preview(opts)
-  local original_change, original_close = opts.on_change, opts.on_close
+  local original_change, original_show, original_close = opts.on_change, opts.on_show, opts.on_close
   local original_confirm = opts.actions.confirm or "jump"
   local original_transform = config.transform(opts)
   local Async = require("snacks.picker.util.async")
@@ -445,13 +445,25 @@ function M.configure(opts)
     if original_change then original_change(picker, item) end
   end
   opts.on_show = function(picker)
+    if original_show then original_show(picker) end
     if opts.source == "grep" then require("config.multiline_grep").attach(picker) end
     if input_autocmd then return end
     input_autocmd = api.nvim_create_autocmd({ "TextChangedI", "TextChanged" }, {
       buffer = picker.input.win.buf,
       callback = function()
         if picker.closed then return end
-        if picker.opts.multiline_query and picker.input:get() ~= (picker.opts.search or "") then
+        local buf = picker.input.win.buf
+        if opts.source == "grep" and api.nvim_buf_is_valid(buf) and api.nvim_buf_line_count(buf) > 1 then
+          local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+          local multiline = require("config.multiline_grep")
+          local raw = table.concat(lines, "\n")
+          if multiline.is_multiline(raw) then
+            multiline.set(picker, raw)
+            restore_preview(picker)
+            return
+          end
+        end
+        if picker.opts.multiline_query and picker.opts.live ~= false and picker.input:get() ~= (picker.opts.search or "") then
           picker.opts.multiline_query = nil
         end
         if vim.trim(picker.input:get()) == "" then return end
