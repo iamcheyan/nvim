@@ -16,7 +16,13 @@ local root = vim.fn.tempname()
 local session_root = root .. "/sessions"
 local missing_dir = root .. "/deleted-project"
 vim.fn.mkdir(session_root, "p")
-vim.fn.writefile({ "session marker" }, session_root .. "/workspace.vim")
+vim.fn.writefile({
+  "session marker",
+  "setlocal winbar=%{%v:lua.dropbar()%}",
+  "setlocal foldexpr=v:lua.require('missing.plugin.folding').foldexpr(v:lnum)",
+  "setlocal indentexpr=v:lua.require('missing.plugin.indent').get_indent(v:lnum)",
+  "setlocal foldexpr=v:lua.vim.treesitter.foldexpr()",
+}, session_root .. "/workspace.vim")
 local original_auto = package.loaded["auto-session"]
 local original_lib = package.loaded["auto-session.lib"]
 local original_confirm = vim.fn.confirm
@@ -50,6 +56,11 @@ choice = 1
 assert(opts.pre_restore_cmds[1]("workspace") == true, "Create should allow restoring after repairing paths")
 assert(vim.fn.isdirectory(missing_dir) == 1, "Create should recreate the missing project directory")
 assert(vim.fn.filereadable(missing_dir .. "/deleted.cbl") == 1, "Create should recreate the missing session file")
+local sanitized = vim.fn.readfile(session_root .. "/workspace.vim")
+assert(sanitized[2] == "setlocal winbar=", "restore must strip persisted winbar expressions: " .. tostring(sanitized[2]))
+assert(sanitized[3] == "setlocal foldexpr=0", "restore must reset unavailable plugin foldexpr: " .. tostring(sanitized[3]))
+assert(sanitized[4] == "setlocal indentexpr=", "restore must reset unavailable plugin indentexpr: " .. tostring(sanitized[4]))
+assert(sanitized[5] == "setlocal foldexpr=v:lua.vim.treesitter.foldexpr()", "builtin vim.* foldexpr must stay intact")
 
 choice = 1
 assert(opts.restore_error_handler("E344: Can't find directory") == true, "Continue should retain autosave after a missing-path restore error")

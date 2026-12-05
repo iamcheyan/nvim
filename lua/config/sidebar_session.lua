@@ -409,6 +409,11 @@ local function open_neotree(step, cb)
 end
 
 local function open_aerial(step, used, cb)
+  local ok_aerial, aerial = pcall(require, "aerial")
+  if not ok_aerial then
+    cb()
+    return
+  end
   local win = M.find_file_win(step.file, used)
   if not win then
     cb()
@@ -416,7 +421,7 @@ local function open_aerial(step, used, cb)
   end
   pcall(vim.api.nvim_set_current_win, win)
   pcall(function()
-    require("aerial").open({
+    aerial.open({
       focus = false,
       direction = step.direction,
     })

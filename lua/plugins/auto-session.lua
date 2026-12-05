@@ -9,6 +9,67 @@
 local sidebars = require("config.sidebar_session")
 
 local captured = nil
+local saved_winbars = nil
+
+local function is_lua_module_available(mod)
+  if type(mod) ~= "string" or mod == "" then
+    return false
+  end
+  if package.loaded[mod] ~= nil then
+    return true
+  end
+  if vim.loader and vim.loader.find and #vim.loader.find(mod) > 0 then
+    return true
+  end
+  local ok_cfg, cfg = pcall(require, "lazy.core.config")
+  if ok_cfg and type(cfg.plugins) == "table" then
+    local rel = mod:gsub("%.", "/")
+    for _, plugin in pairs(cfg.plugins) do
+      if plugin.dir and (not plugin._ or plugin._.cond ~= false) then
+        if vim.uv.fs_stat(plugin.dir .. "/lua/" .. rel .. ".lua")
+          or vim.uv.fs_stat(plugin.dir .. "/lua/" .. rel .. "/init.lua") then
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+
+local SANITIZE_DEFAULTS = {
+  foldexpr = "0",
+  foldtext = "",
+  indentexpr = "",
+  formatexpr = "",
+  statuscolumn = "",
+}
+
+-- Strip dynamic winbar expressions (e.g. dropbar/heirline) and any v:lua.*
+-- localoptions referencing plugins disabled in the current mode (such as
+-- daily mode) before :source runs. Otherwise an autocmd redraw mid-restore
+-- aborts session restore with E5108 and disables auto-save.
+local function sanitize_session_line(line)
+  if line:match("^setlocal%s+winbar=.+$") then
+    return "setlocal winbar="
+  end
+  local opt, rhs = line:match("^setlocal%s+(%w+)=(.+)$")
+  local fallback = opt and SANITIZE_DEFAULTS[opt]
+  if not fallback or not rhs:find("v:lua.", 1, true) then
+    return line
+  end
+  local mod = rhs:match("v:lua%.require%s*%(?%s*['\"]([^'\"]+)['\"]")
+  if mod then
+    if not is_lua_module_available(mod) then
+      return "setlocal " .. opt .. "=" .. fallback
+    end
+    return line
+  end
+  local global_name = rhs:match("v:lua%.([%w_]+)")
+  if global_name and global_name ~= "vim" and global_name ~= "require" and _G[global_name] == nil then
+    return "setlocal " .. opt .. "=" .. fallback
+  end
+  return line
+end
 
 local function snapshot_if_visible()
   local state = sidebars.detect()
@@ -57,6 +118,28 @@ local function find_saved_session(session_name)
     if vim.fn.filereadable(path) == 1 then
       return path, lib
     end
+  end
+end
+
+local function sanitize_session_file(session_name)
+  local session_path = find_saved_session(session_name)
+  if not session_path then
+    return
+  end
+  local ok_read, lines = pcall(vim.fn.readfile, session_path)
+  if not ok_read or type(lines) ~= "table" then
+    return
+  end
+  local changed = false
+  for i, line in ipairs(lines) do
+    local cleaned = sanitize_session_line(line)
+    if cleaned ~= line then
+      lines[i] = cleaned
+      changed = true
+    end
+  end
+  if changed then
+    pcall(vim.fn.writefile, lines, session_path)
   end
 end
 
@@ -140,6 +223,15 @@ local function restore_missing_session_paths(session_name)
   return true
 end
 
+local function prepare_session_restore(session_name)
+  if not restore_missing_session_paths(session_name) then
+    return false
+  end
+  sanitize_session_file(session_name)
+  relax_window_minimums()
+  return true
+end
+
 local function handle_missing_restore_error(error_msg)
   local message = tostring(error_msg or "")
   if message:find("E344: Can't find directory", 1, true)
@@ -177,7 +269,7 @@ return {
       auto_restore_last_session = false,
       args_allow_files_auto_save = true,
 
-      pre_restore_cmds = { relax_window_minimums, restore_missing_session_paths },
+      pre_restore_cmds = { prepare_session_restore },
       restore_error_handler = handle_missing_restore_error,
 
       suppressed_dirs = { "/", "~/.cache/*" },
@@ -210,11 +302,26 @@ return {
           sidebars.closing_for_save = true
           snapshot_if_visible()
           sidebars.close_sidebars()
+          saved_winbars = {}
+          for _, win in ipairs(vim.api.nvim_list_wins()) do
+            if vim.api.nvim_win_is_valid(win) and vim.wo[win].winbar ~= "" then
+              saved_winbars[win] = vim.wo[win].winbar
+              vim.wo[win].winbar = ""
+            end
+          end
         end,
       },
 
       post_save_cmds = {
         function()
+          if saved_winbars then
+            for win, wb in pairs(saved_winbars) do
+              if vim.api.nvim_win_is_valid(win) and vim.wo[win].winbar == "" then
+                vim.wo[win].winbar = wb
+              end
+            end
+            saved_winbars = nil
+          end
           sidebars.closing_for_save = false
         end,
       },
@@ -315,6 +422,9 @@ return {
           for _, win in ipairs(vim.api.nvim_list_wins()) do
             if vim.api.nvim_win_is_valid(win) then
               vim.wo[win].cursorcolumn = false
+              if _G.dropbar == nil and vim.wo[win].winbar:find("v:lua.dropbar", 1, true) then
+                vim.wo[win].winbar = ""
+              end
             end
           end
         end,
