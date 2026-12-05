@@ -110,42 +110,9 @@ function M.save_image_to_assets(source_path, bufnr)
   return "assets/" .. filename, nil
 end
 
----Ensure WAYLAND_DISPLAY is pointing to a live socket if on Linux/Wayland
+---Ensure WAYLAND_DISPLAY is pointing to a live socket if on local Linux/Wayland
 local function ensure_wayland_display()
-  local runtime_dir = vim.env.XDG_RUNTIME_DIR
-  if not runtime_dir or runtime_dir == "" then
-    local uid = (vim.uv.getuid and vim.uv.getuid()) or vim.fn.getuid()
-    runtime_dir = "/run/user/" .. tostring(uid)
-  end
-
-  local function is_valid(name)
-    if not name or name == "" then return false end
-    local sock = vim.fs.joinpath(runtime_dir, name)
-    local stat = vim.uv.fs_stat(sock)
-    return stat and stat.type == "socket"
-  end
-
-  if is_valid(vim.env.WAYLAND_DISPLAY) then
-    return true
-  end
-
-  local handle = vim.uv.fs_scandir(runtime_dir)
-  if handle then
-    local candidates = {}
-    while true do
-      local name = vim.uv.fs_scandir_next(handle)
-      if not name then break end
-      if name:match("^wayland%-%d+$") and not name:match("%.lock$") and is_valid(name) then
-        table.insert(candidates, name)
-      end
-    end
-    if #candidates > 0 then
-      table.sort(candidates)
-      vim.env.WAYLAND_DISPLAY = candidates[#candidates]
-      return true
-    end
-  end
-  return false
+  return require("config.clipboard").resolve_wayland_display() ~= nil
 end
 
 ---Pick the preferred clipboard image MIME type present in an availability listing
@@ -258,39 +225,42 @@ end
 ---@return string|nil temp_path
 local function dump_clipboard_bytes_to_temp()
   local tmp_file = vim.fn.tempname()
+  local clipboard = require("config.clipboard")
 
-  if vim.fn.executable("wl-paste") == 1 and ensure_wayland_display() then
-    local types = vim.fn.system("wl-paste --list-types 2>/dev/null")
-    if types and types ~= "" then
-      for _, entry in ipairs(CLIPBOARD_IMAGE_TYPES) do
-        if types:find(entry.mime, 1, true) then
-          local target_tmp = tmp_file .. entry.ext
-          vim.fn.system(string.format("wl-paste --type '%s' > '%s' 2>/dev/null", entry.mime, target_tmp))
-          local stat = vim.uv.fs_stat(target_tmp)
-          if stat and stat.size > 0 then
-            return target_tmp
+  if not clipboard.is_ssh() then
+    if vim.fn.executable("wl-paste") == 1 and ensure_wayland_display() then
+      local types = vim.fn.system("wl-paste --list-types 2>/dev/null")
+      if types and types ~= "" then
+        for _, entry in ipairs(CLIPBOARD_IMAGE_TYPES) do
+          if types:find(entry.mime, 1, true) then
+            local target_tmp = tmp_file .. entry.ext
+            vim.fn.system(string.format("wl-paste --type '%s' > '%s' 2>/dev/null", entry.mime, target_tmp))
+            local stat = vim.uv.fs_stat(target_tmp)
+            if stat and stat.size > 0 then
+              return target_tmp
+            end
+          end
+        end
+      end
+    end
+    if vim.env.DISPLAY and vim.env.DISPLAY ~= "" and vim.fn.executable("xclip") == 1 then
+      local targets = vim.fn.system("xclip -selection clipboard -t TARGETS -o 2>/dev/null")
+      if targets and targets ~= "" then
+        for _, entry in ipairs(CLIPBOARD_IMAGE_TYPES) do
+          if targets:find(entry.mime, 1, true) then
+            local target_tmp = tmp_file .. entry.ext
+            vim.fn.system(string.format("xclip -selection clipboard -t '%s' -o > '%s' 2>/dev/null", entry.mime, target_tmp))
+            local stat = vim.uv.fs_stat(target_tmp)
+            if stat and stat.size > 0 then
+              return target_tmp
+            end
           end
         end
       end
     end
   end
-  if vim.fn.executable("xclip") == 1 then
-    local targets = vim.fn.system("xclip -selection clipboard -t TARGETS -o 2>/dev/null")
-    if targets and targets ~= "" then
-      for _, entry in ipairs(CLIPBOARD_IMAGE_TYPES) do
-        if targets:find(entry.mime, 1, true) then
-          local target_tmp = tmp_file .. entry.ext
-          vim.fn.system(string.format("xclip -selection clipboard -t '%s' -o > '%s' 2>/dev/null", entry.mime, target_tmp))
-          local stat = vim.uv.fs_stat(target_tmp)
-          if stat and stat.size > 0 then
-            return target_tmp
-          end
-        end
-      end
-    end
-  end
 
-  -- Wayland/X11 remain preferred; OSC 5522 reaches Kitty through SSH/tmux.
+  -- Wayland/X11 remain preferred locally; OSC 5522 reaches Kitty through SSH/tmux.
   return dump_clipboard_image_via_kitty(tmp_file)
 end
 
