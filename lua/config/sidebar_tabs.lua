@@ -1,7 +1,17 @@
 local M = {}
 local sources = require("config.mode").current == "daily" and { "filesystem", "todos", "git_status" }
   or { "filesystem", "todos", "git_status", "symbols" }
-local labels = require("config.mode").current == "daily" and { "File", "Todo", "Git" } or { "File", "Todo", "Git", "Syms" }
+local ui = require("config.ui_language")
+local function make_labels()
+  local labels = { ui.t("File"), ui.t("Todo"), ui.t("Git") }
+  if require("config.mode").current ~= "daily" then labels[#labels + 1] = ui.t("Syms") end
+  return labels
+end
+local labels = make_labels()
+ui.on_change("sidebar_tab_labels", function()
+  labels = make_labels()
+  vim.cmd.redrawtabline()
+end)
 local icons = require("config.mode").current == "daily" and { "󰉓", "󰄱", "󰊢" } or { "󰉓", "󰄱", "󰊢", "󰘦" }
 
 local function sidebar_windows()

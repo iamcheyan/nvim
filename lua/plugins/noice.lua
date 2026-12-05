@@ -1,5 +1,6 @@
 -- Keep Ex command entry at the bottom, but render Neovim's blocking confirm
 -- prompts (for example :q with unsaved changes) in Noice's centered popup.
+local ui = require("config.ui_language")
 return {
   {
     "folke/noice.nvim",
@@ -58,7 +59,7 @@ return {
           format = { "{dialog}" },
           align = "left",
           scrollbar = false,
-          border = { style = "rounded", padding = { 1, 2 }, text = { top = " Confirm " } },
+          border = { style = "rounded", padding = { 1, 2 }, text = { top = ui.t(" Confirm ") } },
           win_options = {
             wrap = true,
             winhighlight = {
@@ -81,6 +82,9 @@ return {
     config = function(_, opts)
       require("config.confirm_dialog").setup()
       require("noice").setup(opts)
+      ui.on_change("noice_confirm_language", function()
+        opts.views.confirm.border.text.top = ui.t(" Confirm ")
+      end)
     end,
   },
 }

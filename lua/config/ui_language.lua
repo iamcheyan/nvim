@@ -110,7 +110,6 @@ local translations = {
     ["C: screen cell column"] = "C：屏幕单元格列号",
     ["P: byte position in the current line"] = "P：当前行内的字节位置",
     ["Copied cursor position"] = "已复制光标位置",
-    ["Copy Relative Path"] = "复制相对路径",
     ["Open Diffview Workspace (<leader>gd)"] = "打开 Diffview 工作区（<leader>gd）",
     ["Current File Diff History (<leader>gD)"] = "当前文件差异历史（<leader>gD）",
     ["Branch Commit History (<leader>gV)"] = "分支提交历史（<leader>gV）",
@@ -118,7 +117,6 @@ local translations = {
     ["Toggle Line Blame (<leader>ub)"] = "切换行级 Blame（<leader>ub）",
     ["Preview Hunk at Cursor (<leader>gp)"] = "预览光标处 Hunk（<leader>gp）",
     ["Reset Hunk at Cursor (<leader>gr)"] = "重置光标处 Hunk（<leader>gr）",
-    ["Copy Absolute Path"] = "复制绝对路径",
     ["Copy Filename Only"] = "仅复制文件名",
     ["Open Directory in Ranger"] = "在 Ranger 中打开目录",
     ["Ranger is not installed"] = "未安装 Ranger",
@@ -190,7 +188,6 @@ local translations = {
     ["files"] = "文件",
     ["grep"] = "内容搜索",
     ["aws.nvim: reloaded %d profile(s)"] = "aws.nvim：已重新载入 %d 个配置档",
-    ["Ranger is not installed"] = "未安装 Ranger",
     ["Use en, zh-CN, or ja"] = "可用语言：en、zh-CN 或 ja",
     ["Place the cursor in a reference note section first"] = "请先将光标放在引用笔记章节中",
     ["Multiple source markers point at this reference section"] = "有多个源标记指向此引用章节",
@@ -207,21 +204,133 @@ local translations = {
     ["Warnings in current buffer"] = "当前缓冲区中的警告",
     ["Failed to parse snippet,\nbut was able to fix it automatically."] = "无法解析代码片段，\n但已自动修复。",
     ["Failed to parse snippet.\n%s"] = "无法解析代码片段。\n%s",
-    ["Place the cursor in a reference note section first"] = "请先将光标放在引用笔记章节中",
-    ["Multiple source markers point at this reference section"] = "有多个源标记指向此引用章节",
-    ["No source marker points at this reference section"] = "没有源标记指向此引用章节",
-    ["Missing source marker: %s"] = "缺少源标记：%s",
-    ["Reference check incomplete: note traversal limit reached"] = "引用检查未完成：已达到笔记遍历上限",
-    ["No reference link issues found"] = "没有发现引用链接问题",
-    ["Saved session has %d missing path(s), e.g. %s. Recreate the missing path(s)?"] = "已保存会话中有 %d 个路径缺失，例如 %s。要重建这些路径吗？",
-    ["&Create\n&Skip session"] = "创建(&C)\n跳过会话(&S)",
-    ["Session restore encountered a missing path. Continue and refresh the session on exit?"] = "恢复会话时发现路径缺失。要继续并在退出时更新会话吗？",
-    ["&Continue\n&Disable autosave"] = "继续(&C)\n禁用自动保存(&D)",
-    ["JSON preview"] = "JSON 预览",
-    ["Errors in current buffer"] = "当前缓冲区中的错误",
-    ["Warnings in current buffer"] = "当前缓冲区中的警告",
-    ["Failed to parse snippet,\nbut was able to fix it automatically."] = "无法解析代码片段，\n但已自动修复。",
-    ["Failed to parse snippet.\n%s"] = "无法解析代码片段。\n%s",
+    ["Choose UI language"] = "设置界面语言",
+    ["Toggle Editor Mode (restart)"] = "切换编辑模式（重启后生效）",
+    ["Leader"] = "Leader 键",
+    ["tabs"] = "标签页",
+    ["AWS"] = "AWS",
+    ["AWS resource"] = "AWS 资源",
+    ["code"] = "代码",
+    ["profiler"] = "性能分析",
+    ["copy paths"] = "复制路径",
+    ["help"] = "帮助",
+    ["files and search"] = "文件与搜索",
+    ["git"] = "Git",
+    ["hunks"] = "Hunk 操作",
+    ["quit and sessions"] = "退出与会话",
+    ["multicursor"] = "多光标",
+    ["search and replace"] = "搜索与替换",
+    ["todo"] = "待办事项",
+    ["UI and options"] = "界面与选项",
+    ["diagnostics and quickfix"] = "诊断与 Quickfix",
+    ["goto"] = "跳转",
+    ["surround"] = "环绕操作",
+    ["fold"] = "折叠",
+    ["buffer"] = "缓冲区",
+    ["windows"] = "窗口",
+    ["Open with system app"] = "用系统应用打开",
+    ["Buffer Keymaps (which-key)"] = "缓冲区快捷键（WhichKey）",
+    ["Window Hydra Mode (which-key)"] = "窗口 Hydra 模式（WhichKey）",
+    ["File"] = "文件",
+    ["Git"] = "Git",
+    ["Syms"] = "符号",
+    [" Recent files"] = " 最近文件",
+    [" New file"] = " 新建文件",
+    [" Open folder"] = " 打开文件夹",
+    [" Find file"] = " 查找文件",
+    [" Search text"] = " 搜索文本",
+    [" Lazy"] = " Lazy 插件管理器",
+    ["Confirm"] = "确认",
+    [" Confirm "] = " 确认 ",
+    [" Hidden "] = " 隐藏文件 ",
+    ["  Ignored "] = "  忽略文件 ",
+    ["History / Mode"] = "搜索历史 / 模式",
+    ["Toggle Hidden"] = "切换隐藏文件",
+    ["Toggle Ignored"] = "切换忽略文件",
+    ["Find Files"] = "查找文件",
+    ["Find Files (Root Dir)"] = "查找文件（项目根目录）",
+    ["Find Files (Git Root)"] = "查找文件（Git 根目录）",
+    ["Buffers"] = "缓冲区",
+    ["Recent"] = "最近文件",
+    ["Resume"] = "恢复上次搜索",
+    ["Grep (cwd)"] = "搜索文本（当前目录）",
+    ["Grep (Git Root)"] = "搜索文本（Git 根目录）",
+    ["Grep Word (cwd)"] = "搜索光标词（当前目录）",
+    ["Grep Word (Git Root)"] = "搜索光标词（Git 根目录）",
+    ["Help Pages"] = "帮助文档",
+    ["Treesitter Symbols"] = "Treesitter 符号",
+    ["Grep selection"] = "搜索选中文本",
+    ["Switch Buffer"] = "切换缓冲区",
+    ["Go to Left Window"] = "切换到左侧窗口",
+    ["Go to Lower Window"] = "切换到下方窗口",
+    ["Go to Upper Window"] = "切换到上方窗口",
+    ["Go to Right Window"] = "切换到右侧窗口",
+    ["Increase Window Height"] = "增加窗口高度",
+    ["Decrease Window Height"] = "减少窗口高度",
+    ["Decrease Window Width"] = "减少窗口宽度",
+    ["Increase Window Width"] = "增加窗口宽度",
+    ["Move Down"] = "向下移动",
+    ["Move Up"] = "向上移动",
+    ["Prev Buffer"] = "上一个缓冲区",
+    ["Next Buffer"] = "下一个缓冲区",
+    ["Switch to Other Buffer"] = "切换到另一个缓冲区",
+    ["Delete Buffer"] = "删除缓冲区",
+    ["Delete Other Buffers"] = "删除其他缓冲区",
+    ["Delete Invisible Buffers"] = "删除不可见缓冲区",
+    ["Delete Buffer and Window"] = "删除缓冲区和窗口",
+    ["Escape and Clear messages/hlsearch"] = "退出并清除消息/搜索高亮",
+    ["Redraw / Clear hlsearch / Diff Update"] = "重绘 / 清除搜索高亮 / 更新差异",
+    ["Next Search Result"] = "下一个搜索结果",
+    ["Prev Search Result"] = "上一个搜索结果",
+    ["Explorer NeoTree (Root Dir)"] = "文件树（项目根目录）",
+    ["Explorer NeoTree (cwd)"] = "文件树（当前目录）",
+    ["Git Explorer"] = "Git 文件树",
+    ["Todo Explorer"] = "待办事项文件树",
+    ["Mason"] = "Mason 工具管理器",
+    ["JSON: Preview in split"] = "JSON：在分屏中预览",
+    ["JSON: Preview selected lines"] = "JSON：预览选中行",
+    ["JSON: Copy path at cursor"] = "JSON：复制光标处路径",
+    ["Label"] = "标签",
+    ["Files (Telescope)"] = "文件（Telescope）",
+    ["Help"] = "帮助文档",
+    ["Grep"] = "文本搜索",
+    ["Keywordprg"] = "关键词帮助",
+    ["Save File"] = "保存文件",
+    ["Common Configuration Files"] = "常用 Neovim 配置文件",
+    ["Reload Configuration"] = "重载配置",
+    ["New File (Choose Name)"] = "新建文件（选择名称）",
+    ["New File (Default Name)"] = "新建文件（默认名称）",
+    ["Open code reference or go to LSP definition"] = "打开代码引用或跳转到 LSP 定义",
+    ["Goto Declaration"] = "跳转到声明",
+    ["Preview code reference or show hover"] = "预览代码引用或显示悬浮文档",
+    ["Goto Implementation"] = "跳转到实现",
+    ["Goto Type Definition"] = "跳转到类型定义",
+    ["Signature Help"] = "签名帮助",
+    ["Lsp Info"] = "LSP 信息",
+    ["Rename File"] = "重命名文件",
+    ["Next Reference"] = "下一个引用",
+    ["Prev Reference"] = "上一个引用",
+    ["Organize Imports"] = "整理导入项",
+    ["Search/Replace (project)"] = "搜索/替换（项目）",
+    ["Search/Replace selection (project)"] = "搜索/替换选区（项目）",
+    ["Search/Replace (current file)"] = "搜索/替换（当前文件）",
+    ["Search/Replace selection (current file)"] = "搜索/替换选区（当前文件）",
+    ["Clear buffer contents"] = "清空缓冲区内容",
+    ["List and switch Tab Pages"] = "列出并切换标签页",
+    ["New Tab"] = "新建标签页",
+    ["Convert Current File to Unix Line Endings"] = "将当前文件转换为 Unix 换行",
+    ["Open Color Picker on Double-Click"] = "双击打开颜色选择器",
+    ["Select all lines"] = "全选所有行",
+    ["Increment number"] = "数字递增",
+    ["Visual block"] = "可视块选择",
+    ["Copy selection to system clipboard"] = "复制选区到系统剪贴板",
+    ["Cut selection to system clipboard"] = "剪切选区到系统剪贴板",
+    ["Smart paste clipboard over selection"] = "将剪贴板智能粘贴到选区上",
+    ["Smart paste from system clipboard"] = "从系统剪贴板智能粘贴",
+    ["Files"] = "文件",
+    ["Toggle Sidebar"] = "切换侧栏",
+    [" Search history "] = " 搜索历史 ",
+    [" Search history: %s "] = " 搜索历史：%s ",
   },
   ja = {
     ["Select Neovim UI language"] = "Neovim の UI 言語を選択",
@@ -420,6 +529,133 @@ local translations = {
     ["Warnings in current buffer"] = "現在のバッファーの警告",
     ["Failed to parse snippet,\nbut was able to fix it automatically."] = "スニペットを解析できませんでしたが、\n自動修復しました。",
     ["Failed to parse snippet.\n%s"] = "スニペットを解析できませんでした。\n%s",
+    ["Choose UI language"] = "UI 言語を選択",
+    ["Toggle Editor Mode (restart)"] = "編集モードを切り替え（再起動後に適用）",
+    ["Leader"] = "Leader キー",
+    ["tabs"] = "タブ",
+    ["AWS"] = "AWS",
+    ["AWS resource"] = "AWS リソース",
+    ["code"] = "コード",
+    ["profiler"] = "プロファイラー",
+    ["copy paths"] = "パスをコピー",
+    ["help"] = "ヘルプ",
+    ["files and search"] = "ファイルと検索",
+    ["git"] = "Git",
+    ["hunks"] = "Hunk 操作",
+    ["quit and sessions"] = "終了とセッション",
+    ["multicursor"] = "マルチカーソル",
+    ["search and replace"] = "検索と置換",
+    ["todo"] = "Todo",
+    ["UI and options"] = "UI とオプション",
+    ["diagnostics and quickfix"] = "診断と Quickfix",
+    ["goto"] = "移動",
+    ["surround"] = "囲み操作",
+    ["fold"] = "折りたたみ",
+    ["buffer"] = "バッファー",
+    ["windows"] = "ウィンドウ",
+    ["Open with system app"] = "システムアプリで開く",
+    ["Buffer Keymaps (which-key)"] = "バッファーのキーマップ（WhichKey）",
+    ["Window Hydra Mode (which-key)"] = "ウィンドウ Hydra モード（WhichKey）",
+    ["File"] = "ファイル",
+    ["Git"] = "Git",
+    ["Syms"] = "シンボル",
+    [" Recent files"] = " 最近のファイル",
+    [" New file"] = " 新規ファイル",
+    [" Open folder"] = " フォルダーを開く",
+    [" Find file"] = " ファイルを検索",
+    [" Search text"] = " テキストを検索",
+    [" Lazy"] = " Lazy プラグイン管理",
+    ["Confirm"] = "確認",
+    [" Confirm "] = " 確認 ",
+    [" Hidden "] = " 隠しファイル ",
+    ["  Ignored "] = "  除外ファイル ",
+    ["History / Mode"] = "検索履歴 / モード",
+    ["Toggle Hidden"] = "隠しファイルを切り替え",
+    ["Toggle Ignored"] = "除外ファイルを切り替え",
+    ["Find Files"] = "ファイルを検索",
+    ["Find Files (Root Dir)"] = "ファイルを検索（プロジェクトルート）",
+    ["Find Files (Git Root)"] = "ファイルを検索（Git ルート）",
+    ["Buffers"] = "バッファー",
+    ["Recent"] = "最近のファイル",
+    ["Resume"] = "前回の検索を再開",
+    ["Grep (cwd)"] = "テキスト検索（現在のディレクトリ）",
+    ["Grep (Git Root)"] = "テキスト検索（Git ルート）",
+    ["Grep Word (cwd)"] = "カーソル語を検索（現在のディレクトリ）",
+    ["Grep Word (Git Root)"] = "カーソル語を検索（Git ルート）",
+    ["Help Pages"] = "ヘルプページ",
+    ["Treesitter Symbols"] = "Treesitter シンボル",
+    ["Grep selection"] = "選択範囲を検索",
+    ["Switch Buffer"] = "バッファーを切り替え",
+    ["Go to Left Window"] = "左のウィンドウへ移動",
+    ["Go to Lower Window"] = "下のウィンドウへ移動",
+    ["Go to Upper Window"] = "上のウィンドウへ移動",
+    ["Go to Right Window"] = "右のウィンドウへ移動",
+    ["Increase Window Height"] = "ウィンドウの高さを増やす",
+    ["Decrease Window Height"] = "ウィンドウの高さを減らす",
+    ["Decrease Window Width"] = "ウィンドウの幅を減らす",
+    ["Increase Window Width"] = "ウィンドウの幅を増やす",
+    ["Move Down"] = "下へ移動",
+    ["Move Up"] = "上へ移動",
+    ["Prev Buffer"] = "前のバッファー",
+    ["Next Buffer"] = "次のバッファー",
+    ["Switch to Other Buffer"] = "別のバッファーに切り替え",
+    ["Delete Buffer"] = "バッファーを削除",
+    ["Delete Other Buffers"] = "他のバッファーを削除",
+    ["Delete Invisible Buffers"] = "非表示バッファーを削除",
+    ["Delete Buffer and Window"] = "バッファーとウィンドウを削除",
+    ["Escape and Clear messages/hlsearch"] = "終了してメッセージと検索ハイライトを消去",
+    ["Redraw / Clear hlsearch / Diff Update"] = "再描画 / 検索ハイライトを消去 / 差分を更新",
+    ["Next Search Result"] = "次の検索結果",
+    ["Prev Search Result"] = "前の検索結果",
+    ["Explorer NeoTree (Root Dir)"] = "ファイルツリー（プロジェクトルート）",
+    ["Explorer NeoTree (cwd)"] = "ファイルツリー（現在のディレクトリ）",
+    ["Git Explorer"] = "Git ファイルツリー",
+    ["Todo Explorer"] = "Todo ファイルツリー",
+    ["Mason"] = "Mason ツール管理",
+    ["JSON: Preview in split"] = "JSON：分割ウィンドウでプレビュー",
+    ["JSON: Preview selected lines"] = "JSON：選択行をプレビュー",
+    ["JSON: Copy path at cursor"] = "JSON：カーソル位置のパスをコピー",
+    ["Label"] = "ラベル",
+    ["Files (Telescope)"] = "ファイル（Telescope）",
+    ["Help"] = "ヘルプページ",
+    ["Grep"] = "テキスト検索",
+    ["Keywordprg"] = "キーワードヘルプ",
+    ["Save File"] = "ファイルを保存",
+    ["Common Configuration Files"] = "Neovim の共通設定ファイル",
+    ["Reload Configuration"] = "設定を再読み込み",
+    ["New File (Choose Name)"] = "新規ファイル（名前を選択）",
+    ["New File (Default Name)"] = "新規ファイル（既定名）",
+    ["Open code reference or go to LSP definition"] = "コード参照を開く、または LSP 定義へ移動",
+    ["Goto Declaration"] = "宣言へ移動",
+    ["Preview code reference or show hover"] = "コード参照をプレビュー、またはホバーを表示",
+    ["Goto Implementation"] = "実装へ移動",
+    ["Goto Type Definition"] = "型定義へ移動",
+    ["Signature Help"] = "シグネチャヘルプ",
+    ["Lsp Info"] = "LSP 情報",
+    ["Rename File"] = "ファイル名を変更",
+    ["Next Reference"] = "次の参照",
+    ["Prev Reference"] = "前の参照",
+    ["Organize Imports"] = "インポートを整理",
+    ["Search/Replace (project)"] = "検索/置換（プロジェクト）",
+    ["Search/Replace selection (project)"] = "検索/置換（プロジェクトの選択範囲）",
+    ["Search/Replace (current file)"] = "検索/置換（現在のファイル）",
+    ["Search/Replace selection (current file)"] = "検索/置換（現在のファイルの選択範囲）",
+    ["Clear buffer contents"] = "バッファーの内容を消去",
+    ["List and switch Tab Pages"] = "タブページ一覧と切り替え",
+    ["New Tab"] = "新しいタブ",
+    ["Convert Current File to Unix Line Endings"] = "現在のファイルを Unix 改行に変換",
+    ["Open Color Picker on Double-Click"] = "ダブルクリックでカラーピッカーを開く",
+    ["Select all lines"] = "すべての行を選択",
+    ["Increment number"] = "数値を増やす",
+    ["Visual block"] = "矩形選択",
+    ["Copy selection to system clipboard"] = "選択範囲をシステムクリップボードへコピー",
+    ["Cut selection to system clipboard"] = "選択範囲をシステムクリップボードへ切り取り",
+    ["Smart paste clipboard over selection"] = "選択範囲にクリップボードをスマート貼り付け",
+    ["Smart paste from system clipboard"] = "システムクリップボードからスマート貼り付け",
+    ["Files"] = "ファイル",
+    ["Toggle Sidebar"] = "サイドバーを切り替え",
+    [" Search history "] = " 検索履歴 ",
+    [" Search history: %s "] = " 検索履歴：%s ",
   },
 }
 
@@ -459,6 +695,66 @@ end
 function M.on_change(name, callback)
   listeners[name] = callback
 end
+local adapters = {}
+
+function M.install_vim_ui_adapters()
+  local notify = vim.notify
+  if notify ~= adapters.notify then
+    local previous = notify
+    adapters.notify = function(message, level, opts)
+      if type(message) == "string" then
+        message = M.t(message)
+      elseif type(message) == "table" then
+        message = vim.deepcopy(message)
+        for _, chunk in ipairs(message) do
+          if type(chunk) == "table" and type(chunk[1]) == "string" then chunk[1] = M.t(chunk[1]) end
+        end
+      end
+      if type(opts) == "table" and type(opts.title) == "string" then
+        opts = vim.tbl_extend("force", {}, opts, { title = M.t(opts.title) })
+      end
+      return previous(message, level, opts)
+    end
+    vim.notify = adapters.notify
+  end
+
+  local input = vim.ui.input
+  if type(input) == "function" and input ~= adapters.input then
+    local previous = input
+    adapters.input = function(opts, on_confirm)
+      opts = vim.tbl_extend("force", {}, opts or {})
+      if type(opts.prompt) == "string" then opts.prompt = M.t(opts.prompt) end
+      return previous(opts, on_confirm)
+    end
+    vim.ui.input = adapters.input
+  end
+  local confirm = vim.fn.confirm
+  if type(confirm) == "function" and confirm ~= adapters.confirm then
+    local previous = confirm
+    adapters.confirm = function(message, choices, ...)
+      if type(message) == "string" then message = M.t(message) end
+      if type(choices) == "string" then choices = M.t(choices) end
+      return previous(message, choices, ...)
+    end
+    vim.fn.confirm = adapters.confirm
+  end
+
+  local select = vim.ui.select
+  if type(select) == "function" and select ~= adapters.select then
+    local previous = select
+    adapters.select = function(items, opts, on_choice)
+      opts = vim.tbl_extend("force", {}, opts or {})
+      if type(opts.prompt) == "string" then opts.prompt = M.t(opts.prompt) end
+      local format_item = opts.format_item or tostring
+      opts.format_item = function(item)
+        local label = format_item(item)
+        return type(label) == "string" and M.t(label) or label
+      end
+      return previous(items, opts, on_choice)
+    end
+    vim.ui.select = adapters.select
+  end
+end
 
 function M.set(locale)
   locale = normalize(locale)
@@ -472,12 +768,19 @@ function M.set(locale)
   end
   M.current = locale
   vim.g.nvim_ui_language = locale
+  M.install_vim_ui_adapters()
   for _, callback in pairs(listeners) do callback(locale) end
   vim.notify(M.fmt("Neovim UI language set to %s", locale_names[locale]), vim.log.levels.INFO)
   return true
 end
 
 function M.setup()
+  M.install_vim_ui_adapters()
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "VeryLazy",
+    once = true,
+    callback = M.install_vim_ui_adapters,
+  })
   vim.api.nvim_create_user_command("NvimLanguage", function(opts)
     if opts.args ~= "" then
       local ok, err = M.set(opts.args)

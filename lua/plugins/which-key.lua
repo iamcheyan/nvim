@@ -1,3 +1,56 @@
+local ui = require("config.ui_language")
+
+local function group_spec()
+  return {
+    {
+      mode = { "n", "x" },
+      { "<leader>", group = ui.t("Leader") },
+      { "<leader><tab>", group = ui.t("tabs") },
+      { "<leader>a", group = ui.t("AWS") },
+      { "<leader>r", group = ui.t("AWS resource") },
+      { "<leader>c", group = ui.t("code") },
+      { "<leader>d", group = ui.t("profiler") },
+      { "<leader>y", group = ui.t("copy paths") },
+      { "<leader>h", group = ui.t("help") },
+      { "<leader>f", group = ui.t("files and search") },
+      { "<leader>g", group = ui.t("git") },
+      { "<leader>gh", group = ui.t("hunks") },
+      { "<leader>q", group = ui.t("quit and sessions") },
+      { "<leader>m", group = ui.t("multicursor") },
+      { "<leader>s", group = ui.t("search and replace") },
+      { "<leader>t", group = ui.t("todo") },
+      { "<leader>u", group = ui.t("UI and options") },
+      { "<leader>x", group = ui.t("diagnostics and quickfix") },
+      { "g", group = ui.t("goto") },
+      { "gs", group = ui.t("surround") },
+      { "z", group = ui.t("fold") },
+      {
+        "<leader>b",
+        group = ui.t("buffer"),
+        expand = function() return require("which-key.extras").expand.buf() end,
+      },
+      {
+        "<leader>w",
+        group = ui.t("windows"),
+        proxy = "<c-w>",
+        expand = function() return require("which-key.extras").expand.win() end,
+      },
+      { "<c-w>", group = ui.t("windows") },
+      { "gx", desc = ui.t("Open with system app") },
+    },
+  }
+end
+local function plugin_key_spec()
+  return {
+    { "<leader>fe", desc = ui.t("Explorer NeoTree (Root Dir)") },
+    { "<leader>fE", desc = ui.t("Explorer NeoTree (cwd)") },
+    { "<leader>e", desc = ui.t("Explorer NeoTree (cwd)") },
+    { "<leader>ge", desc = ui.t("Git Explorer") },
+    { "<leader>be", desc = ui.t("Todo Explorer") },
+    { "<leader>bl", desc = ui.t("Files (Telescope)") },
+    { "<leader>cm", desc = ui.t("Mason") },
+  }
+end
 return {
   {
     "folke/which-key.nvim",
@@ -19,50 +72,7 @@ return {
         },
       },
       defaults = {},
-      spec = {
-        {
-          mode = { "n", "x" },
-          { "<leader>", group = "Leader" },
-          { "<leader><tab>", group = "tabs" },
-          { "<leader>a", group = "AWS" },
-          { "<leader>r", group = "AWS resource" },
-          { "<leader>c", group = "code" },
-          { "<leader>d", group = "profiler" },
-          { "<leader>y", group = "copy paths" },
-          { "<leader>h", group = "help" },
-          { "<leader>f", group = "files and search" },
-          { "<leader>g", group = "git" },
-          { "<leader>gh", group = "hunks" },
-          { "<leader>q", group = "quit and sessions" },
-          { "<leader>m", group = "multicursor" },
-          { "<leader>s", group = "search and replace" },
-          { "<leader>t", group = "todo" },
-          { "<leader>u", group = "UI and options" },
-          { "<leader>x", group = "diagnostics and quickfix" },
-          -- { "[", group = "prev" },
-          -- { "]", group = "next" },
-          { "g", group = "goto" },
-          { "gs", group = "surround" },
-          { "z", group = "fold" },
-          {
-            "<leader>b",
-            group = "buffer",
-            expand = function()
-              return require("which-key.extras").expand.buf()
-            end,
-          },
-          {
-            "<leader>w",
-            group = "windows",
-            proxy = "<c-w>",
-            expand = function()
-              return require("which-key.extras").expand.win()
-            end,
-          },
-          { "<c-w>", group = "windows" },
-          { "gx", desc = "Open with system app" },
-        },
-      },
+      spec = group_spec(),
     },
     keys = {
       {
@@ -70,14 +80,14 @@ return {
         function()
           require("which-key").show({ global = false })
         end,
-        desc = "Buffer Keymaps (which-key)",
+        desc = ui.t("Buffer Keymaps (which-key)"),
       },
       {
         "<c-w><space>",
         function()
           require("which-key").show({ keys = "<c-w>", loop = true })
         end,
-        desc = "Window Hydra Mode (which-key)",
+        desc = ui.t("Window Hydra Mode (which-key)"),
       },
     },
     config = function(_, opts)
@@ -91,6 +101,15 @@ return {
       })
       local wk = require("which-key")
       wk.setup(opts)
+      wk.add(plugin_key_spec())
+      ui.on_change("which_key_language", function()
+        wk.add(group_spec())
+        wk.add(plugin_key_spec())
+        wk.add({
+          { "<leader>hk", desc = ui.t("Buffer Keymaps (which-key)") },
+          { "<c-w><space>", desc = ui.t("Window Hydra Mode (which-key)") },
+        })
+      end)
       if not vim.tbl_isempty(opts.defaults) then
         wk.register(opts.defaults)
       end

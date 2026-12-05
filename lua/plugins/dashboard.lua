@@ -1,3 +1,15 @@
+local ui = require("config.ui_language")
+local dashboard_labels = {
+  mru = " Recent files",
+  shortcuts = { " New file", " Open folder", " Find file", " Search text", " Lazy" },
+}
+local function translate_dashboard(opts)
+  opts.config.mru.label = ui.t(dashboard_labels.mru)
+  for index, label in ipairs(dashboard_labels.shortcuts) do
+    opts.config.shortcut[index].desc = ui.t(label)
+    opts.config.shortcut[index].group = ui.t("Label")
+  end
+end
 return {
   {
     "nvimdev/dashboard-nvim",
@@ -46,6 +58,15 @@ return {
         },
       },
     },
+    config = function(_, opts)
+      local dashboard = require("dashboard")
+      local function refresh()
+        translate_dashboard(opts)
+        dashboard.setup(opts)
+      end
+      refresh()
+      ui.on_change("dashboard_language", refresh)
+    end,
   },
   {
     "folke/snacks.nvim",

@@ -1,3 +1,4 @@
+local ui = require("config.ui_language")
 local function project_root()
   local buf = vim.api.nvim_get_current_buf()
   local clients = vim.lsp.get_clients({ bufnr = buf })
@@ -26,29 +27,29 @@ return {
         function()
           require("neo-tree.command").execute({ toggle = true, dir = project_root() })
         end,
-        desc = "Explorer NeoTree (Root Dir)",
+        desc = ui.t("Explorer NeoTree (Root Dir)"),
       },
       {
         "<leader>fE",
         function()
           require("neo-tree.command").execute({ toggle = true, dir = vim.uv.cwd() })
         end,
-        desc = "Explorer NeoTree (cwd)",
+        desc = ui.t("Explorer NeoTree (cwd)"),
       },
-      { "<leader>e", "<leader>fE", desc = "Explorer NeoTree (cwd)", remap = true },
+      { "<leader>e", "<leader>fE", desc = ui.t("Explorer NeoTree (cwd)"), remap = true },
       {
         "<leader>ge",
         function()
           require("neo-tree.command").execute({ source = "git_status", toggle = true })
         end,
-        desc = "Git Explorer",
+        desc = ui.t("Git Explorer"),
       },
       {
         "<leader>be",
         function()
           require("neo-tree.command").execute({ source = "todos", toggle = true })
         end,
-        desc = "Todo Explorer",
+        desc = ui.t("Todo Explorer"),
       },
     },
     opts = {
@@ -84,9 +85,9 @@ return {
         separator = "",
         content_layout = "center",
         sources = {
-          { source = "filesystem", display_name = "󰉓 File" },
-          { source = "todos", display_name = "󰄱 Todo" },
-          { source = "git_status", display_name = "󰊢 Git" },
+          { source = "filesystem", display_name = "󰉓 " .. ui.t("File") },
+          { source = "todos", display_name = "󰄱 " .. ui.t("Todo") },
+          { source = "git_status", display_name = "󰊢 " .. ui.t("Git") },
         },
       },
       todos = {
@@ -273,6 +274,15 @@ return {
         end
       end
 
+      local function refresh_source_names()
+        opts.source_selector.sources[1].display_name = "󰉓 " .. ui.t("File")
+        opts.source_selector.sources[2].display_name = "󰄱 " .. ui.t("Todo")
+        opts.source_selector.sources[3].display_name = "󰊢 " .. ui.t("Git")
+      end
+      ui.on_change("neo_tree_language", function()
+        refresh_source_names()
+        require("neo-tree").setup(opts)
+      end)
       require("neo-tree").setup(opts)
     end,
   },

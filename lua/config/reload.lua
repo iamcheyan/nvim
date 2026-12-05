@@ -49,6 +49,9 @@ end
 function M.mapper(owner)
   owned_maps[owner] = owned_maps[owner] or {}
   return function(mode, lhs, rhs, opts)
+    if opts and type(opts.desc) == "string" then
+      opts = vim.tbl_extend("force", {}, opts, { desc = ui.t(opts.desc) })
+    end
     vim.keymap.set(mode, lhs, rhs, opts)
     for _, item_mode in ipairs(type(mode) == "table" and mode or { mode }) do
       M.track(owner, item_mode, lhs)
@@ -256,6 +259,7 @@ function M.menu()
 end
 
 function M.setup()
+  ui.on_change("keymap_language", function() M.reload("keymaps") end)
   vim.api.nvim_create_user_command("ConfigReload", function(opts)
     if opts.args == "" then M.menu() else M.reload(opts.args) end
   end, {

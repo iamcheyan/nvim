@@ -2,6 +2,7 @@
 -- Replaces LazyVim's `opts.servers` convention (previously in plugins/python.lua)
 -- with explicit lspconfig + mason + mason-lspconfig, and registers all LSP
 -- keymaps via LspAttach. Keeps the exact same servers: lua_ls + basedpyright.
+local ui = require("config.ui_language")
 return {
   -- Mason: portable package manager for LSP servers and CLI tools. Installing
   -- through mason keeps the config machine-independent: tools land in
@@ -10,7 +11,7 @@ return {
   {
     "mason-org/mason.nvim",
     cmd = "Mason",
-    keys = { { "<leader>cm", "<cmd>Mason<cr>", desc = "Mason" } },
+    keys = { { "<leader>cm", "<cmd>Mason<cr>", desc = ui.t("Mason") } },
     build = ":MasonUpdate",
     config = function()
       require("mason").setup()
@@ -41,7 +42,7 @@ return {
 
         local caps = client.server_capabilities or {}
         local set = function(lhs, rhs, desc, mode)
-          vim.keymap.set(mode or "n", lhs, rhs, { buffer = bufnr, noremap = true, silent = true, desc = desc })
+          vim.keymap.set(mode or "n", lhs, rhs, { buffer = bufnr, noremap = true, silent = true, desc = ui.t(desc) })
         end
 
         if caps.definitionProvider then
@@ -128,6 +129,13 @@ return {
         -- are the leader-prefixed copies used by this config.
       end
 
+      ui.on_change("lsp_keymap_language", function()
+        for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+          if vim.api.nvim_buf_is_loaded(buf) then
+            for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do on_attach(client, buf) end
+          end
+        end
+      end)
       -- Register + enable servers via the native LSP API (Nvim 0.11+).
       -- The legacy `lspconfig.<srv>.setup()` path is deprecated and now throws
       -- on Neovim >= 0.11, so we use vim.lsp.config() + vim.lsp.enable().

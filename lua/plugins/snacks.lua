@@ -1,3 +1,23 @@
+local ui = require("config.ui_language")
+local active_pickers = {}
+local function picker_footer()
+  return {
+    { " Ctrl+r ", "SnacksPickerFooterKey" },
+    { ui.t("History / Mode"), "SnacksPickerFooterText" },
+    { "  │  ", "SnacksPickerFooterSeparator" },
+    { " Alt+h ", "SnacksPickerFooterKey" },
+    { ui.t("Toggle Hidden"), "SnacksPickerFooterText" },
+    { "  │  ", "SnacksPickerFooterSeparator" },
+    { " Alt+i ", "SnacksPickerFooterKey" },
+    { ui.t("Toggle Ignored"), "SnacksPickerFooterText" },
+    { "  │  ", "SnacksPickerFooterSeparator" },
+    { " Enter ", "SnacksPickerFooterKey" },
+    { ui.t("Open"), "SnacksPickerFooterText" },
+    { "  │  ", "SnacksPickerFooterSeparator" },
+    { " Esc ", "SnacksPickerFooterKey" },
+    { ui.t("Close"), "SnacksPickerFooterText" },
+  }
+end
 local function picker_flag_title(picker)
   local hidden = picker.opts.hidden and "ON" or "OFF"
   local ignored = picker.opts.ignored and "ON" or "OFF"
@@ -5,11 +25,11 @@ local function picker_flag_title(picker)
     return value == "ON" and "SnacksPickerToggleOn" or "SnacksPickerToggleOff"
   end
   return {
-    { " " .. (picker.title or "Files") .. " ", "FloatTitle" },
+    { " " .. ui.t(picker.title or "Files") .. " ", "FloatTitle" },
     { "│", "FloatTitle" },
-    { " Hidden ", "SnacksPickerFooterText" },
+    { ui.t(" Hidden "), "SnacksPickerFooterText" },
     { hidden, state(hidden) },
-    { "  Ignored ", "SnacksPickerFooterText" },
+    { ui.t("  Ignored "), "SnacksPickerFooterText" },
     { ignored, state(ignored) },
     { " ", "FloatTitle" },
   }
@@ -84,6 +104,16 @@ return {
         picker_layout.min_width = math.min(120, math.max(40, vim.o.columns - 4))
       end
       require("snacks").setup(opts)
+      ui.on_change("snacks_picker_language", function()
+        local picker = opts.picker
+        local layout = picker and picker.layout and picker.layout.layout
+        if layout then layout.footer = picker_footer() end
+        local input_history = picker and picker.win and picker.win.input and picker.win.input.keys
+        local list_history = picker and picker.win and picker.win.list and picker.win.list.keys
+        if input_history and input_history["<C-r>"] then input_history["<C-r>"].desc = ui.t("Search history") end
+        if list_history and list_history["<C-r>"] then list_history["<C-r>"].desc = ui.t("Search history") end
+        for active in pairs(active_pickers) do picker_refresh_flags(active) end
+      end)
       vim.api.nvim_set_hl(0, "SnacksPickerToggleOn", { link = "DiagnosticOk" })
       vim.api.nvim_set_hl(0, "SnacksPickerToggleOff", { link = "Comment" })
 
@@ -313,6 +343,7 @@ return {
       },
       picker = {
         on_show = function(picker)
+          active_pickers[picker] = true
           -- The picker floats over the editor; hide its context winbar while
           -- open so the old buffer breadcrumb does not look like a stray bar.
           local win = picker.main
@@ -348,6 +379,7 @@ return {
           end
         end,
         on_close = function(picker)
+          active_pickers[picker] = nil
           require("config.picker_history").record_picker(picker)
           local win = picker.main
           if win and vim.api.nvim_win_is_valid(win) and picker._saved_main_winbar ~= nil then
@@ -374,22 +406,7 @@ return {
             min_width = 120,
             height = 0.8,
             border = "rounded",
-            footer = {
-              { " Ctrl+r ", "SnacksPickerFooterKey" },
-              { "History / Mode", "SnacksPickerFooterText" },
-              { "  │  ", "SnacksPickerFooterSeparator" },
-              { " Alt+h ", "SnacksPickerFooterKey" },
-              { "Toggle Hidden", "SnacksPickerFooterText" },
-              { "  │  ", "SnacksPickerFooterSeparator" },
-              { " Alt+i ", "SnacksPickerFooterKey" },
-              { "Toggle Ignored", "SnacksPickerFooterText" },
-              { "  │  ", "SnacksPickerFooterSeparator" },
-              { " Enter ", "SnacksPickerFooterKey" },
-              { "Open", "SnacksPickerFooterText" },
-              { "  │  ", "SnacksPickerFooterSeparator" },
-              { " Esc ", "SnacksPickerFooterKey" },
-              { "Close", "SnacksPickerFooterText" },
-            },
+            footer = picker_footer(),
             footer_pos = "center",
             {
               box = "vertical",
@@ -406,7 +423,7 @@ return {
           },
           input = {
             keys = {
-              ["<C-r>"] = { "picker_history", mode = { "i", "n" }, desc = "Search history" },
+              ["<C-r>"] = { "picker_history", mode = { "i", "n" }, desc = ui.t("Search history") },
               ["<a-h>"] = { "toggle_hidden", mode = { "i", "n" } },
               ["<c-h>"] = { "toggle_hidden", mode = { "i", "n" } },
               ["<a-i>"] = { "toggle_ignored", mode = { "i", "n" } },
@@ -414,7 +431,7 @@ return {
           },
           list = {
             keys = {
-              ["<C-r>"] = { "picker_history", mode = "n", desc = "Search history" },
+              ["<C-r>"] = { "picker_history", mode = "n", desc = ui.t("Search history") },
             },
           },
         },

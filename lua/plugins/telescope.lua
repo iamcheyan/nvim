@@ -1,9 +1,10 @@
+local ui = require("config.ui_language")
 return {
   {
     "nvim-telescope/telescope.nvim",
     cmd = "Telescope",
     keys = {
-      { "<leader>bl", "<cmd>Telescope find_files<cr>", desc = "Files (Telescope)" },
+      { "<leader>bl", "<cmd>Telescope find_files<cr>", desc = ui.t("Files (Telescope)") },
     },
     dependencies = {
       "nvim-lua/plenary.nvim",
@@ -31,11 +32,27 @@ return {
           },
         },
       },
+      pickers = {},
     },
     config = function(_, opts)
       local telescope = require("telescope")
-      telescope.setup(opts)
-      pcall(telescope.load_extension, "todo-comments")
+      local titles = {
+        find_files = "Find Files",
+        live_grep = "Grep",
+        grep_string = "Grep",
+        buffers = "Buffers",
+        help_tags = "Help Pages",
+      }
+      local function refresh_titles()
+        for picker, title in pairs(titles) do
+          opts.pickers[picker] = opts.pickers[picker] or {}
+          opts.pickers[picker].prompt_title = ui.t(title)
+        end
+        telescope.setup(opts)
+        pcall(telescope.load_extension, "todo-comments")
+      end
+      refresh_titles()
+      ui.on_change("telescope_language", refresh_titles)
     end,
   },
 }
