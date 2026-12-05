@@ -1,11 +1,12 @@
 -- Persist the content-search interpretation used by Snacks grep pickers.
 local M = {}
+local ui = require("config.ui_language")
 
 local modes = { "normal", "regex", "literal" }
 local names = {
-  normal = "普通匹配",
-  regex = "正则匹配",
-  literal = "原样搜索",
+  normal = "Normal match",
+  regex = "Regex match",
+  literal = "Literal search",
 }
 local path = vim.fn.stdpath("state") .. "/picker_search_mode.json"
 local current
@@ -53,7 +54,7 @@ function M.next(value)
 end
 
 function M.label(value)
-  return names[value or M.get()] or names.normal
+  return ui.t(names[value or M.get()] or names.normal)
 end
 
 return M

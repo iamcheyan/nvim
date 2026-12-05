@@ -1,4 +1,5 @@
 local M = {}
+local ui = require("config.ui_language")
 
 local active = nil
 local installed = false
@@ -175,7 +176,7 @@ function M.attach(picker)
   vim.keymap.set({ "i", "n" }, "<C-v>", function()
     if picker.closed then return end
     handle_text(picker, read_register_text("+"))
-  end, { buffer = buf, nowait = true, desc = "Paste into grep (supports multiline)" })
+  end, { buffer = buf, nowait = true, desc = ui.t("Paste into grep (supports multiline)") })
 
   for _, key in ipairs({ "p", "P" }) do
     vim.keymap.set("n", key, function()
@@ -183,7 +184,7 @@ function M.attach(picker)
       local reg = vim.v.register
       if not reg or reg == "" then reg = '"' end
       handle_text(picker, read_register_text(reg), key == "P")
-    end, { buffer = buf, nowait = true, desc = "Paste register into grep (supports multiline)" })
+    end, { buffer = buf, nowait = true, desc = ui.t("Paste register into grep (supports multiline)") })
   end
 end
 

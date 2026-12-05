@@ -5,13 +5,15 @@ local root = vim.fn.fnamemodify(this, ":h:h")
 vim.opt.runtimepath:prepend(root)
 package.path = root .. "/lua/?.lua;" .. root .. "/lua/?/init.lua;" .. package.path
 
+vim.g.nvim_ui_language = "en"
 local mode = require("config.picker_search_mode")
 local saved_mode = mode.get()
 mode.set("normal")
 local ok, err = xpcall(function()
-  assert(mode.names.normal == "普通匹配")
-  assert(mode.names.regex == "正则匹配")
-  assert(mode.names.literal == "原样搜索")
+  assert(mode.names.normal == "Normal match")
+  assert(mode.names.regex == "Regex match")
+  assert(mode.names.literal == "Literal search")
+  assert(mode.label("normal") == "Normal match")
   assert(mode.next("normal") == "regex")
   assert(mode.next("regex") == "literal")
   assert(mode.next("literal") == "normal")

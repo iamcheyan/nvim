@@ -1,6 +1,7 @@
 -- Mount an independent, live results list in the right pane while browsing history.
 local M = {}
 local api = vim.api
+local ui = require("config.ui_language")
 local history = require("config.picker_history")
 local search_mode = require("config.picker_search_mode")
 local files_ft = "snacks_picker_history_files"
@@ -163,11 +164,11 @@ function M.configure(opts)
   local mounting, files_mounted = false, false
   local last_width
   local normal_title = opts.title or Snacks.picker.util.title(opts.source)
-  local history_title = opts.source == "grep" and "Content Search History" or "File Search History"
+  local history_title = opts.source == "grep" and ui.t("Content Search History") or ui.t("File Search History")
   local function mode_title(picker)
     if opts.source ~= "grep" then return history_title end
     local base = opts.title or "Content Search"
-    return base .. " · " .. search_mode.label(picker._search_mode)
+    return ui.t(base) .. " · " .. search_mode.label(picker._search_mode)
   end
 
   local function find_source(picker_opts, ctx)
@@ -298,7 +299,7 @@ function M.configure(opts)
 
     if total == 0 then
       api.nvim_buf_clear_namespace(files_buf, files_ns, 0, -1)
-      local msg = current.message or (current.done and " No matching files" or " Searching…")
+      local msg = current.message or (current.done and (" " .. ui.t("No matching files")) or (" " .. ui.t("Searching…")))
       lines[1] = msg
       row_extmarks[1] = { { col = 0, end_col = #msg, hl_group = "SnacksPickerDimmed" } }
     elseif last > first then
@@ -626,7 +627,7 @@ function M.configure(opts)
       winhighlight = list_winhl,
     })
     update_right_cursorline(picker)
-    panel:set_title("Matching files")
+    panel:set_title(ui.t("Matching files"))
   end
 
   opts.preview = function(ctx)
@@ -672,7 +673,7 @@ function M.configure(opts)
       local _, args = Snacks.picker.util.parse(item.history)
       if #args > 0 then
         current.has_extra_args = true
-        current.message = " Query has extra options. Press Enter or Ctrl+r to run it."
+        current.message = " " .. ui.t("Query has extra options. Press Enter or Ctrl+r to run it.")
         return render(picker, current)
       end
     end
@@ -693,7 +694,7 @@ function M.configure(opts)
           end, 30)
         end)
       end):on("error", function()
-        current.message = " Search unavailable"
+        current.message = " " .. ui.t("Search unavailable")
       end):on("done", vim.schedule_wrap(function()
         current.done = true
         if not picker.opts.live and #current.results > 1
@@ -751,17 +752,17 @@ function M.configure(opts)
   for _, name in ipairs({ "input", "list" }) do
     local mode = name == "input" and { "i", "n" } or "n"
     local keys = opts.win[name].keys
-    keys["<Right>"] = { "history_files_arrow", mode = mode, expr = true, desc = "Focus history results" }
-    keys["<C-L>"] = { "history_files_right", mode = mode, desc = "Focus history results" }
+    keys["<Right>"] = { "history_files_arrow", mode = mode, expr = true, desc = ui.t("Focus history results") }
+    keys["<C-L>"] = { "history_files_right", mode = mode, desc = ui.t("Focus history results") }
     if opts.source == "grep" then
-      keys["<C-r>"] = { "search_mode", mode = mode, desc = "Cycle search mode" }
-      keys["<C-R>"] = { "search_mode", mode = mode, desc = "Cycle search mode" }
+      keys["<C-r>"] = { "search_mode", mode = mode, desc = ui.t("Cycle search mode") }
+      keys["<C-R>"] = { "search_mode", mode = mode, desc = ui.t("Cycle search mode") }
     end
   end
   opts.win.input.keys["<LeftMouse>"] = { "history_files_click", mode = "i", expr = true, desc = "Select history or result" }
   if opts.source == "grep" then
-    opts.win.preview.keys["<C-r>"] = { "search_mode", desc = "Cycle search mode" }
-    opts.win.preview.keys["<C-R>"] = { "search_mode", desc = "Cycle search mode" }
+    opts.win.preview.keys["<C-r>"] = { "search_mode", desc = ui.t("Cycle search mode") }
+    opts.win.preview.keys["<C-R>"] = { "search_mode", desc = ui.t("Cycle search mode") }
   end
 end
 

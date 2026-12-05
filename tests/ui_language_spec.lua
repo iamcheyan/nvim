@@ -44,6 +44,12 @@ local function popup_contains(text)
 end
 
 assert(ui.set("zh-CN"))
+local search_mode = require("config.picker_search_mode")
+assert(search_mode.label("normal") == "普通匹配")
+assert(search_mode.label("regex") == "正则匹配")
+assert(search_mode.label("literal") == "原样搜索")
+assert(ui.t("Content Search History") == "内容搜索历史")
+assert(ui.t("Query has extra options. Press Enter or Ctrl+r to run it.") == "查询包含额外选项。按 Enter 或 Ctrl+r 执行。")
 assert(popup_contains("在新标签页中新建文件"), "right-click menu should refresh in Chinese")
 assert(ui.t("Select Tab Page:") == "选择标签页：")
 local sidebar_labels_zh = sidebar_tabs.render(vim.api.nvim_get_current_win(), 32)
@@ -90,6 +96,12 @@ assert(rendered:find("在 Ranger 中打开目录", 1, true), "statusline menus s
 _G._statusline_menu_close()
 
 assert(ui.set("ja"))
+assert(search_mode.label("normal") == "通常検索")
+assert(search_mode.label("regex") == "正規表現検索")
+assert(search_mode.label("literal") == "文字列をそのまま検索")
+assert(ui.t("Content Search History") == "テキスト検索履歴")
+assert(ui.t("Query has extra options. Press Enter or Ctrl+r to run it.")
+  == "検索クエリに追加オプションがあります。Enter または Ctrl+r で実行してください。")
 assert(vim.fn.maparg(language_lhs, "n", false, true).desc == "UI 言語を選択",
   "the leader language entry should follow Japanese")
 assert(popup_contains("新しいタブでファイルを作成"), "right-click menu should refresh in Japanese")

@@ -1,5 +1,6 @@
 -- Multiline paste support for buffer-local `/` and `?` search command lines.
 local M = {}
+local ui = require("config.ui_language")
 
 local installed = false
 local pending_stream = nil
@@ -153,7 +154,7 @@ function M.setup()
     -- trigger incsearch + cmdline UI redraws on every single byte.
     M.insert_into_cmdline(read_clipboard(), cmdtype)
     return ""
-  end, { expr = true, replace_keycodes = false, desc = "Paste into search command line (supports multiline)" })
+  end, { expr = true, replace_keycodes = false, desc = ui.t("Paste into search command line (supports multiline)") })
 end
 
 return M

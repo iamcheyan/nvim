@@ -1,6 +1,7 @@
 -- Run from the checkout:
 -- nvim --headless -u init.lua -c "lua dofile('tests/picker_history_spec.lua')"
 local api = vim.api
+vim.g.nvim_ui_language = "en"
 local this = debug.getinfo(1, "S").source:sub(2)
 local root = vim.fn.fnamemodify(this, ":h:h")
 vim.opt.runtimepath:prepend(root)
