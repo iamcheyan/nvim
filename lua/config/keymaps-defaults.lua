@@ -169,7 +169,7 @@ map("x", "<", "<gv")
 map("x", ">", ">gv")
 
 map("n", "<leader>uM", function() require("config.mode").toggle() end, { desc = ui.t("Toggle Editor Mode (restart)") })
-map("n", "<leader>uL", function() vim.cmd("NvimLanguage") end, { desc = ui.t("Choose UI language") })
+map("n", "<leader>uE", function() vim.cmd("NvimLanguage") end, { desc = ui.t("Choose UI language") })
 
 ------------------- lazy ------------------------------------------------------
 map("n", "<leader>l", "<cmd>Lazy<cr>", { desc = "Lazy" })

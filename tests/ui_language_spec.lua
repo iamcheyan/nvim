@@ -23,8 +23,12 @@ ui.setup()
 local context_menu = require("config.context_menu")
 context_menu.setup()
 vim.g.mapleader = " "
+vim.keymap.set("n", "<leader>uL", function() end, { desc = "Toggle Relative Line Numbers" })
 require("config.keymaps-defaults")
-local language_lhs = vim.api.nvim_replace_termcodes("<leader>uL", true, true, true)
+local language_lhs = vim.api.nvim_replace_termcodes("<leader>uE", true, true, true)
+local relative_number_lhs = vim.api.nvim_replace_termcodes("<leader>uL", true, true, true)
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).desc == "Toggle Relative Line Numbers",
+  "the existing relative-number mapping must remain untouched")
 assert(vim.fn.maparg(language_lhs, "n", false, true).desc == "Choose UI language",
   "the language selector should appear in the leader UI group")
 local function popup_contains(text)
@@ -37,6 +41,8 @@ assert(ui.t("Select Tab Page:") == "选择标签页：")
 assert(ui.t("<leader>gd") == "<leader>gd", "untranslated technical text should remain intact")
 assert(vim.fn.maparg(language_lhs, "n", false, true).desc == "设置界面语言",
   "the leader language entry should update with the selected locale")
+assert(vim.fn.maparg(relative_number_lhs, "n", false, true).desc == "Toggle Relative Line Numbers",
+  "language changes must preserve the relative-number mapping")
 local select_prompt, select_label
 vim.ui.select = function(items, opts)
   select_prompt = opts.prompt
