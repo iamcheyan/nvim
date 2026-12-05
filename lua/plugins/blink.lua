@@ -197,8 +197,8 @@ return {
         ["<BS>"] = {
           function()
             if not vim.tbl_contains({ "cobol", "cbl", "cob" }, vim.bo.filetype) then return end
-            local cobol = require("cobol")
-            if cobol.detect_format(0) ~= "fixed" then return end
+            local ok_cobol, cobol = pcall(require, "cobol")
+            if not ok_cobol or cobol.detect_format(0) ~= "fixed" then return end
 
             local buf = vim.api.nvim_get_current_buf()
             local win = vim.api.nvim_get_current_win()
@@ -239,7 +239,8 @@ return {
         ["<Tab>"] = {
           function(cmp)
             if vim.tbl_contains({ "cobol", "cbl", "cob" }, vim.bo.filetype) then
-              local aligned = require("cobol").smart_tab()
+              local ok_cobol, cobol = pcall(require, "cobol")
+              local aligned = ok_cobol and cobol.smart_tab()
               if aligned then return aligned end
             end
             return cmp.snippet_forward()
@@ -249,7 +250,8 @@ return {
         ["<S-Tab>"] = {
           function(cmp)
             if vim.tbl_contains({ "cobol", "cbl", "cob" }, vim.bo.filetype) then
-              local aligned = require("cobol").smart_backtab()
+              local ok_cobol, cobol = pcall(require, "cobol")
+              local aligned = ok_cobol and cobol.smart_backtab()
               if aligned then return vim.api.nvim_replace_termcodes(aligned, true, false, true) end
             end
             return cmp.snippet_backward()
