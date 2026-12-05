@@ -4,7 +4,7 @@
 
 ## 切换语言
 
-运行 `:NvimLanguage` 打开语言选择器，也可通过 WhichKey 的 `<leader>uL` 进入；选择会立即生效，并保存在 Neovim state 目录的 `ui-language` 文件中。
+运行 `:NvimLanguage` 打开语言选择器，也可通过 WhichKey 的 `<leader>uE` 进入；选择会立即生效，并保存在 Neovim state 目录的 `ui-language` 文件中。
 
 也可直接运行：
 
