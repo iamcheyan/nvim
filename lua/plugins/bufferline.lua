@@ -46,7 +46,6 @@ return {
         return require("config.file_actions").close(buf)
       end
 
-      -- The native PopUp menu is installed by config.context_menu.
       return {
         highlights = require("config.ui_highlights").bufferline_highlights(),
         options = {

@@ -36,12 +36,48 @@ local function check_document_chrome(theme)
     assert(style.bg == inactive_bg, theme .. ' inactive tabs should share one background')
   end
 
-  assert(hl('SatelliteBackground').bg == inactive_bg, theme .. ' scrollbar track should share the inactive surface')
+  local track = theme == 'default' and 0x25252a or inactive_bg
+  assert(hl('SatelliteBackground').bg == track, theme .. ' scrollbar track should use its own theme surface')
   assert(hl('WinSeparator').fg == document_bg, theme .. ' split divider should disappear into the document')
 end
 
-for _, theme in ipairs({ 'high-contrast-plus', 'oceanblack', 'oceanblack256' }) do
+local function check_tab_strip(theme)
+  vim.cmd.colorscheme(theme)
+  vim.o.termguicolors = false
+  ui.apply()
+  local normal, strip = hl('Normal'), hl('TabLineFill')
+  local base_bg = normal.bg
+  if theme == 'oceanblack256' and normal.ctermbg == 0 then base_bg = 0 end
+  assert(strip.bg and strip.bg ~= base_bg, theme .. ' strip must be distinct from the document')
+  for _, group in ipairs({ 'BufferLineBufferSelected', 'BufferLineTabSelected', 'TabLineSel' }) do
+    local active = hl(group)
+    assert(active.bg == base_bg and active.fg == normal.fg, theme .. ' ' .. group .. ' must match Normal')
+    assert(active.ctermbg == normal.ctermbg and active.ctermfg == normal.ctermfg,
+      theme .. ' ' .. group .. ' must match Normal in an indexed terminal')
+  end
+  for _, group in ipairs({ 'BufferLineBuffer', 'BufferLineBufferVisible', 'BufferLineFill',
+    'BufferLineBackground', 'BufferLineTab', 'TabLine' }) do
+    local inactive = hl(group)
+    assert(inactive.bg == strip.bg, theme .. ' ' .. group .. ' must match the strip')
+    assert(inactive.ctermbg and inactive.ctermbg == strip.ctermbg and inactive.ctermbg ~= normal.ctermbg,
+      theme .. ' ' .. group .. ' must use a distinct, shared background in an indexed terminal')
+  end
+end
+
+for _, theme in ipairs(vim.fn.getcompletion('', 'color')) do check_tab_strip(theme) end
+
+for _, theme in ipairs({ 'default', 'oceanblack', 'oceanblack256' }) do
   check_document_chrome(theme)
+end
+
+vim.cmd.colorscheme('default')
+ui.apply()
+assert(vim.g.colors_name == 'default' and hl('Normal').bg == 0x000000 and hl('Normal').fg == 0xffffff)
+assert(hl('TabLineFill').bg == 0x303030 and hl('TabLineFill').fg == 0xaaaaaa)
+assert(hl('SnacksPickerTitle').bg == 0x000000 and hl('SnacksPickerTitle').fg == 0xffffff)
+assert(hl('SnacksPickerMatch').fg == 0xffff00)
+for _, group in ipairs({ 'NonText', 'Whitespace', 'SpecialKey' }) do
+  assert(hl(group).fg == 0xaaaaaa, group .. ' should use the shared readable gray')
 end
 
 vim.cmd.colorscheme('blue')

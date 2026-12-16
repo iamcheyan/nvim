@@ -1,22 +1,11 @@
--- context_menu.lua
--- Right-click context menu using Neovim's native :popup PopUp mechanism.
---
--- Three contexts are supported:
---   • bufferline tab  → buffer_entries  (called by bufferline right_mouse_command)
---   • neo-tree node   → neo_entries     (called by neo-tree <RightMouse> mapping)
---   • editor area     → editor_entries  (fired by MenuPopup autocmd on bare right-click)
+-- Context actions for editor windows, Bufferline tabs and Neo-tree nodes.
 
 local M = {}
 local ui = require("config.ui_language")
 
--- ---------------------------------------------------------------------------
--- Context state
--- The context must survive from the time the plugin calls open_buffer()/open_neo()
--- until MenuPopup fires (synchronously inside :popup) AND until M.run() executes
--- the selected action.  It is cleared only after M.run() completes.
--- ---------------------------------------------------------------------------
-local _popup_entries
-local _ctx = {}  -- { kind = "buffer"|"neo"|"editor", buffer_id = ?, neo_state = ? }
+-- Native :popup actions use the last installed context. Float actions retain
+-- their own context until the selected command runs.
+local _ctx = {}
 local _active_entries
 
 -- ---------------------------------------------------------------------------
@@ -132,15 +121,19 @@ end
 
 local function run_neo(action, ctx)
   local state = ctx.neo_state
-  if ctx.target_win and vim.api.nvim_win_is_valid(ctx.target_win) then
-    vim.api.nvim_set_current_win(ctx.target_win)
-    if ctx.target_line and ctx.target_line > 0 then
-      pcall(vim.api.nvim_win_set_cursor, ctx.target_win, { ctx.target_line, 0 })
-    end
-  end
-  local node = state and state.tree:get_node()
-  local path = (node and node.path) or ctx.target_path or ""
-  if not state or path == "" then return end
+  local win = ctx.target_win
+  local tree = state and state.tree
+  if not tree or state.winid ~= win or not vim.api.nvim_win_is_valid(win)
+      or vim.api.nvim_win_get_buf(win) ~= ctx.target_buf then return end
+
+  -- Refreshes can move the node or reuse its old row for a different file.
+  local node, line = tree:get_node(ctx.node_id)
+  if not line or not node or node.path ~= ctx.target_path then return end
+  local path = node.path
+  vim.api.nvim_set_current_win(win)
+  vim.api.nvim_win_set_cursor(win, { line, 0 })
+  local focused = state.tree and state.tree:get_node()
+  if not focused or focused:get_id() ~= ctx.node_id or focused.path ~= path then return end
   local fs = require("neo-tree.sources.filesystem.commands")
   local commands = {
     open             = fs.open,
@@ -276,8 +269,8 @@ local function run_editor(action, ctx)
 end
 
 -- Public dispatch – called by every menu item command.
-function M.run(action)
-  local ctx = _ctx
+function M.run(action, ctx)
+  ctx = ctx or _ctx
   _ctx = {}
   if ctx.kind == "neo" then
     run_neo(action, ctx)
@@ -407,75 +400,88 @@ end
 -- Public entry points (called by plugins before :popup fires)
 -- ---------------------------------------------------------------------------
 
--- Resolve which buffer corresponds to a given screen column on row 1.
-local function resolve_buffer_at_col(screencol)
-  local ok, s = pcall(require, "bufferline.state")
-  if not ok or not s.visible_components or #s.visible_components == 0 then
-    return vim.api.nvim_get_current_buf(), "tab"
-  end
-  local offset = s.left_offset_size or 0
-  if screencol <= offset then
-    return nil, "offset"
-  end
-  local pos = offset
-  for _, item in ipairs(s.visible_components) do
-    local next_pos = pos + item.length
-    if screencol > pos and screencol <= next_pos then
-      if item.id and vim.api.nvim_buf_is_valid(item.id) then
-        return item.id, "tab"
+local function show_popup(entries, ctx, mouse)
+  local translated = vim.tbl_map(function(entry)
+    if entry.separator then return entry end
+    return vim.tbl_extend("force", entry, { [1] = ui.t(entry[1]) })
+  end, entries)
+  require("config.popup_menu").open(translated, function(entry)
+    if entry.raw or entry[2]:sub(1, 1) == "<" then
+      local keys = entry[2]
+      if entry.raw and entry.mode == "a" and vim.fn.mode():sub(1, 1) == "i" then
+        keys = "<C-\\><C-O>" .. keys
       end
-    end
-    pos = next_pos
-  end
-  -- Past all tabs (empty tabline space)
-  return vim.api.nvim_get_current_buf(), "empty"
-end
-M.resolve_buffer_at_col = resolve_buffer_at_col
-
-local function show_popup()
-  if not _popup_entries then return end
-  require("config.popup_menu").open(_popup_entries, function(entry)
-    if entry.raw then
-      vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(entry[2], true, false, true), "n", false)
+      vim.api.nvim_feedkeys(vim.keycode(keys), "n", false)
     else
-      M.run(entry[2])
+      M.run(entry[2], ctx)
     end
-  end)
+  end, mouse)
 end
 
--- Called by bufferline's right_mouse_command.
--- The callback fires inside a tabline mouse-click handler where Neovim's
--- window context may not yet be settled.  Defer popup PopUp via schedule()
--- so it runs after the event loop returns to normal, guaranteeing the menu
--- appears at the correct position.
+local function open_at(entries, ctx, mouse)
+  _ctx = ctx
+  install_popup(entries)
+  show_popup(entries, ctx, mouse)
+end
+
+-- Bufferline resolves the rendered click region, including sidebar offsets,
+-- scroll indicators and the separate close-button region.
 function M.open_buffer(id)
-  _ctx = { kind = "buffer", buffer_id = id }
-  install_popup(buffer_entries)
+  local ctx = { kind = "buffer", buffer_id = id }
+  local mouse = vim.fn.getmousepos()
+  _ctx = ctx
   vim.schedule(function()
-    local ok, err = pcall(show_popup)
-    if not ok then notify(tostring(err), vim.log.levels.ERROR) end
+    if vim.api.nvim_buf_is_valid(id) then open_at(buffer_entries, ctx, mouse) end
   end)
 end
 
--- Called by neo-tree's context action or tests.
-function M.open_neo(state, line)
-  line = line or (state and state.winid and vim.api.nvim_win_is_valid(state.winid) and vim.api.nvim_win_get_cursor(state.winid)[1]) or 1
+local function neo_context(state, line)
   local node = state and state.tree and state.tree:get_node(line)
-  if not node or node.type == "message" or not node.path or node.path == "" then
-    return
-  end
-  _ctx = {
-    kind        = "neo",
-    neo_state   = state,
-    target_win  = state.winid,
-    target_line = line,
+  if not node or node.type == "message" or not node.path or node.path == "" then return end
+  return {
+    kind = "neo",
+    neo_state = state,
+    node_id = node:get_id(),
+    target_win = state.winid,
+    target_buf = vim.api.nvim_win_get_buf(state.winid),
     target_path = node.path,
   }
-  install_popup(neo_entries)
-  vim.schedule(function()
-    local ok, err = pcall(show_popup)
-    if not ok then notify(tostring(err), vim.log.levels.ERROR) end
-  end)
+end
+
+function M.open_neo(state, line)
+  line = line or (state and state.winid and vim.api.nvim_win_is_valid(state.winid)
+    and vim.api.nvim_win_get_cursor(state.winid)[1]) or 1
+  local ctx = neo_context(state, line)
+  if ctx then open_at(neo_entries, ctx, vim.fn.getmousepos()) end
+end
+
+local function inside_window_text(mouse)
+  local info = vim.fn.getwininfo(mouse.winid)[1]
+  return mouse.wincol >= 1 and mouse.wincol <= info.width
+    and mouse.winrow > info.winbar and mouse.winrow <= info.winbar + info.height
+end
+
+local function window_context(mouse, native)
+  local win = mouse.winid
+  if win <= 0 or not vim.api.nvim_win_is_valid(win) then return end
+  if not native and not inside_window_text(mouse) then return end
+  local buf = vim.api.nvim_win_get_buf(win)
+  if vim.bo[buf].filetype == "neo-tree" then
+    if mouse.line < 1 or mouse.line > vim.api.nvim_buf_line_count(buf) then return end
+    local sources = require("neo-tree.sources.manager")
+    local ctx = neo_context(sources.get_state_for_window(win), mouse.line)
+    if ctx then return neo_entries, ctx end
+  elseif vim.api.nvim_win_get_config(win).relative == "" then
+    return editor_entries, { kind = "editor", target_win = win, target_buf = buf }
+  end
+end
+
+local function click_window(mouse, ctx)
+  if vim.fn.mode():match("^[vV\22]") and ctx.target_win == vim.api.nvim_get_current_win() then return end
+  local line = mouse.line
+  if line < 1 or line > vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(ctx.target_win)) then return end
+  vim.api.nvim_set_current_win(ctx.target_win)
+  vim.api.nvim_win_set_cursor(ctx.target_win, { line, math.max(0, mouse.column - 1) })
 end
 
 -- ---------------------------------------------------------------------------
@@ -499,102 +505,41 @@ function M.setup()
 
   local group = vim.api.nvim_create_augroup("context_menu_popup", { clear = true })
 
-  -- MenuPopup fires just before the PopUp is displayed.
-  -- • When triggered by M.open_buffer() / M.open_neo(): _ctx is already set
-  --   and install_popup() has already been called, so we just refresh.
-  -- • When triggered by a bare right-click in the editor area: _ctx is empty,
-  --   so we install the generic editor entries.
   vim.api.nvim_create_autocmd("MenuPopup", {
-    group    = group,
+    group = group,
     callback = function()
       local mouse = vim.fn.getmousepos()
-      local mouse_win = mouse.winid
-      local mouse_buf = (mouse_win and mouse_win > 0 and vim.api.nvim_win_is_valid(mouse_win))
-          and vim.api.nvim_win_get_buf(mouse_win)
-          or 0
-      local ft = mouse_buf > 0 and vim.bo[mouse_buf].filetype or ""
-
-      -- 1. Top tabline area (screenrow 1)
-      if mouse.screenrow == 1 then
-        local buf_id, area_type = resolve_buffer_at_col(mouse.screencol)
-        if area_type == "offset" then
-          -- Click on the offset area (the sidebar's root path in the tabline): no menu
-          vim.cmd("silent! aunmenu PopUp")
-          _popup_entries = nil
-          _ctx = {}
-          return
-        end
-        local target_id = (_ctx.kind == "buffer" and _ctx.buffer_id) or buf_id
-        _ctx = {
-          kind = "buffer",
-          buffer_id = target_id,
-        }
-        install_popup(buffer_entries)
-        return
+      local native = mouse.winid == 0
+      if native then mouse.winid = vim.api.nvim_get_current_win() end
+      local entries, ctx = window_context(mouse, native)
+      if entries then
+        _ctx = ctx
+        install_popup(entries)
+      else
+        vim.cmd("silent! aunmenu PopUp")
+        _ctx, _active_entries = {}, nil
       end
-
-      -- If an explicit buffer tab click was scheduled but screenrow is not 1 (fallback)
-      if _ctx.kind == "buffer" and mouse_win == 0 then
-        install_popup(buffer_entries)
-        return
-      end
-
-      local ok_nt, nt_sources = pcall(require, "neo-tree.sources.manager")
-      local nt_state = ok_nt and (
-        (mouse_win > 0 and nt_sources.get_state_for_window(mouse_win))
-        or (ft == "neo-tree" and nt_sources.get_state("filesystem"))
-      ) or nil
-
-      -- 2. Neo-tree sidebar area (screenrow > 1)
-      if ft == "neo-tree" or nt_state ~= nil then
-        local line_count = mouse_buf > 0 and vim.api.nvim_buf_line_count(mouse_buf) or 0
-        local line = mouse.line
-        if line < 1 or line > line_count then
-          -- Blank space below tree items: do not show menu
-          vim.cmd("silent! aunmenu PopUp")
-          _popup_entries = nil
-          _ctx = {}
-          return
-        end
-        local node = nt_state and nt_state.tree and nt_state.tree:get_node(line)
-        if not node or node.type == "message" or not node.path or node.path == "" then
-          -- Non-actionable node (e.g. '(8 hidden items)' message): do not show menu
-          vim.cmd("silent! aunmenu PopUp")
-          _popup_entries = nil
-          _ctx = {}
-          return
-        end
-
-        if mouse_win > 0 and line > 0 then
-          pcall(vim.api.nvim_win_set_cursor, mouse_win, { line, 0 })
-          pcall(vim.api.nvim_set_current_win, mouse_win)
-        end
-        _ctx = {
-          kind        = "neo",
-          neo_state   = nt_state,
-          target_win  = mouse_win,
-          target_line = line,
-          target_path = node.path,
-        }
-        install_popup(neo_entries)
-        return
-      end
-
-      -- 3. Regular editor window
-      _ctx = {
-        kind       = "editor",
-        target_win = mouse_win,
-        target_buf = mouse_buf,
-      }
-      install_popup(editor_entries)
     end,
   })
 
-  vim.keymap.set({ "n", "x", "i" }, "<RightMouse>", function()
-    _ctx = {}
-    vim.api.nvim_exec_autocmds("MenuPopup", { group = group })
-    show_popup()
-  end, { silent = true, desc = "Open context menu" })
+  local function right_click()
+    local mouse = vim.fn.getmousepos()
+    local show = vim.o.showtabline
+    if mouse.screenrow == 1 and (show == 2 or (show == 1 and #vim.api.nvim_list_tabpages() > 1)) then
+      -- Let Neovim dispatch its actual tabline click region to Bufferline.
+      vim.api.nvim_feedkeys(vim.keycode("<RightMouse>"), "ni", false)
+      return
+    end
+    local entries, ctx = window_context(mouse)
+    if not entries then return end
+    local popup = require("config.popup_menu")
+    if popup.close then popup.close() end
+    click_window(mouse, ctx)
+    open_at(entries, ctx, mouse)
+  end
+  for _, key in ipairs({ "<RightMouse>", "<2-RightMouse>", "<3-RightMouse>", "<4-RightMouse>" }) do
+    vim.keymap.set({ "n", "x", "i" }, key, right_click, { silent = true, nowait = true, desc = "Open context menu" })
+  end
 
   -- Seed PopUp with editor entries so there is always something visible
   -- even if MenuPopup fires before any install_popup() call.

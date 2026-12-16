@@ -8,16 +8,13 @@ local ui = require("config.ui_highlights")
 ui.apply()
 local options = ui.bufferline_highlights()
 
-assert(options.trunc_marker and options.trunc_marker.bg == "NONE",
-  "BufferLine truncation count/arrow should not paint a dark background")
-assert(options.fill.bg == "NONE", "unused tabline fill after truncation should not paint a dark background")
+local strip = vim.api.nvim_get_hl(0, { name = "TabLineFill", link = false }).bg
+assert(options.trunc_marker.bg == strip and options.fill.bg == strip,
+  "BufferLine truncation markers and unused fill should use the strip background")
 
 for _, name in ipairs({ "BufferLineFill", "BufferLineNewBuffer", "BufferLineTruncMarker" }) do
   local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
-  assert(hl.bg == nil or hl.bg == 0, name .. " should have no explicit background")
+  assert(hl.bg == strip, name .. " should use the strip background")
 end
-
-local tabline_fill = vim.api.nvim_get_hl(0, { name = "TabLineFill", link = false })
-assert(tabline_fill.bg ~= nil, "native TabLineFill palette should remain unchanged")
 
 print("bufferline_trunc_background_spec: OK")

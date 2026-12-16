@@ -57,10 +57,10 @@ end
 assert(vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg == document_bg, "document background must remain unchanged")
 
 local tabs = ui.bufferline_highlights()
-assert(tabs.fill.bg == "NONE", "unused BufferLine fill should not paint a background")
-assert(tabs.trunc_marker.bg == "NONE", "truncation count/arrow should not paint a background")
+assert(tabs.fill.bg == tabs.buffer.bg, "inactive buffer tabs should share the strip background")
+assert(tabs.trunc_marker.bg == tabs.fill.bg, "truncation count/arrow should share the strip background")
 assert(tabs.buffer.bg == color_id(fresh.tab_separator_bg) and tabs.buffer.fg == 0xaaaaaa, "inactive tabs should use the muted Blue surface")
-assert(tabs.buffer_selected.bg == document_bg and tabs.buffer_selected.fg == vim.api.nvim_get_hl(0, { name = "String", link = false }).fg, "active tab should blend into the document")
+assert(tabs.buffer_selected.bg == document_bg and tabs.buffer_selected.fg == blue_before.Normal.fg, "active tab should use document colors")
 assert(tabs.buffer_selected.bold == false, "active tab should not be bold")
 local tabline = vim.api.nvim_get_hl(0, { name = "TabLine", link = false })
 local tabline_fill = vim.api.nvim_get_hl(0, { name = "TabLineFill", link = false })
@@ -74,16 +74,6 @@ assert(vim.deep_equal(winbar_nc, winbar), "context WinBar should retain one pale
 local bufferline_selected = vim.api.nvim_get_hl(0, { name = "BufferLineBufferSelected", link = false })
 assert(bufferline_selected.bg == document_bg, "bufferline active tab should blend into the document")
 assert(bufferline_selected.bold ~= true, "bufferline active tab should not be bold")
-
--- Markdown links String to Constant. The selected tab should keep the Blue
--- syntax accent instead of falling back to Normal's yellow foreground.
-local string_highlight = blue_before.String
-vim.api.nvim_set_hl(0, "String", { link = "Constant" })
-ui.apply()
-local blue_syntax_fg = vim.api.nvim_get_hl(0, { name = "Constant", link = false }).fg
-assert(ui.bufferline_highlights().buffer_selected.fg == blue_syntax_fg, "selected tab should resolve linked String foreground")
-vim.api.nvim_set_hl(0, "String", string_highlight)
-ui.apply()
 
 local status = vim.api.nvim_get_hl(0, { name = "StatusLine", link = false })
 local status_nc = vim.api.nvim_get_hl(0, { name = "StatusLineNC", link = false })

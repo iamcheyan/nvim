@@ -12,9 +12,10 @@ assert(created == 1, "editor New File must use the shared file action")
 context.open_buffer(vim.api.nvim_get_current_buf())
 context.run("new_file")
 assert(created == 2, "file-strip New File must use the same shared file action")
+local node = { type = "directory", path = vim.fn.getcwd(), get_id = function() return "fixture" end }
 local state = {
   winid = vim.api.nvim_get_current_win(),
-  tree = { get_node = function() return { type = "directory", path = vim.fn.getcwd() } end },
+  tree = { get_node = function() return node, 1 end },
 }
 package.loaded["neo-tree.sources.filesystem.commands"] = {
   add = function(target) assert(target == state); tree_created = tree_created + 1 end,

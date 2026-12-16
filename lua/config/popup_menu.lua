@@ -1,6 +1,6 @@
 -- Float menus keep separators outside the selection, including on mouse hover.
 local M = {}
-function M.open(entries, execute)
+function M.open(entries, execute, mouse)
   if M.close then M.close() end
   local src = vim.api.nvim_get_current_win()
   local src_buf = vim.api.nvim_win_get_buf(src)
@@ -19,7 +19,7 @@ function M.open(entries, execute)
   for i, entry in ipairs(rows) do
     if entry.separator then lines[i] = '  ' .. string.rep('─', math.max(1, width - 4)) .. '  ' end
   end
-  local mouse = vim.fn.getmousepos()
+  mouse = mouse or vim.fn.getmousepos()
   local height = math.min(#lines, vim.o.lines - 4)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)

@@ -1,6 +1,4 @@
--- lua/theme/high-contrast-plus.lua
--- Exact port of Fresh's `high-contrast-plus` theme for Neovim.
--- Source of truth: ~/.config/fresh/themes/high-contrast-plus.json
+-- Neovim palette based on Fresh's high-contrast-plus.
 
 local M = {}
 
@@ -16,7 +14,7 @@ M.palette = {
   cursor_guide_bg          = "#303030", -- Brighter row/column guide overlay for high contrast
   line_number_fg          = "#ffffff", -- editor.line_number_fg: [255, 255, 255]
   line_number_bg          = "#000000", -- editor.line_number_bg: [0, 0, 0]
-  whitespace              = "#505050", -- editor.whitespace_indicator_fg: [80, 80, 80]
+  muted_gray              = "#aaaaaa", -- Whitespace, picker metadata and inactive tabs
 
   -- Diff
   diff_add_bg             = "#005000", -- editor.diff_add_bg: [0, 80, 0]
@@ -26,14 +24,7 @@ M.palette = {
   diff_remove_hl_bg       = "#8c0000", -- editor.diff_remove_highlight_bg: [140, 0, 0]
 
   -- UI Tabs
-  tab_active_fg           = "#000000", -- ui.tab_active_fg: [0, 0, 0]
-  tab_active_bg           = "#ffff00", -- ui.tab_active_bg: [255, 255, 0]
-  tab_inactive_fg         = "#ffffff", -- ui.tab_inactive_fg: [255, 255, 255]
-  -- Keep inactive buffer tabs on a visible UI surface instead of the editor's
-  -- black background.  The old value leaked black strips around bufferline.
-  tab_inactive_bg         = "#242424", -- dedicated inactive-tab surface
-  tab_inactive_surface_bg = "#242424", -- dedicated inactive-tab surface
-  tab_separator_bg        = "#1e1e23", -- ui.tab_separator_bg: [30, 30, 35]
+  tab_strip_bg            = "#303030",
   tab_close_hover_fg      = "#f92672", -- ui.tab_close_hover_fg: [249, 38, 114]
   tab_hover_bg            = "#323237", -- ui.tab_hover_bg: [50, 50, 55]
 
@@ -77,7 +68,6 @@ M.palette = {
   split_separator_fg      = "#8c8c8c", -- ui.split_separator_fg: [140, 140, 140]
   win_separator_fg        = "#333338", -- 窗口与侧边栏垂直分割线调暗淡，柔和低调不抢眼
   split_separator_hover   = "#ffff00", -- ui.split_separator_hover_fg: [255, 255, 0]
-  scrollbar_track_fg      = "#505050", -- ui.scrollbar_track_fg: [80, 80, 80]
   scrollbar_thumb_fg      = "#ffff00", -- ui.scrollbar_thumb_fg: [255, 255, 0]
   scrollbar_track_hover   = "#8c8c8c", -- ui.scrollbar_track_hover_fg: [140, 140, 140]
   scrollbar_thumb_hover   = "#00ffff", -- ui.scrollbar_thumb_hover_fg: [0, 255, 255]
@@ -113,7 +103,7 @@ function M.load()
     vim.cmd("syntax reset")
   end
   vim.o.termguicolors = true
-  vim.g.colors_name = "high-contrast-plus"
+  vim.g.colors_name = "default"
 
   local p = M.palette
   local set = function(group, spec)
@@ -123,8 +113,8 @@ function M.load()
   -----------------------------------------------------------------------------
   -- 1. Core Editor
   -----------------------------------------------------------------------------
-  set("Normal", { fg = p.fg, bg = p.bg })
-  set("NormalNC", { fg = p.fg, bg = p.bg })
+  set("Normal", { fg = p.fg, bg = p.bg, ctermfg = 231, ctermbg = 16 })
+  set("NormalNC", { link = "Normal" })
   set("NormalFloat", { fg = p.fg, bg = p.popup_bg })
   set("FloatBorder", { fg = p.split_separator_fg, bg = p.popup_bg })
   set("FloatTitle", { fg = p.status_palette_fg, bg = p.status_palette_bg, bold = true })
@@ -143,7 +133,7 @@ function M.load()
   set("LineNr", { fg = p.line_number_fg, bg = p.line_number_bg })
   set("LineNrAbove", { fg = p.inactive_cursor, bg = p.line_number_bg })
   set("LineNrBelow", { fg = p.inactive_cursor, bg = p.line_number_bg })
-  set("CursorLineNr", { fg = p.tab_active_bg, bg = p.cursor_guide_bg, bold = true })
+  set("CursorLineNr", { fg = p.func, bg = p.cursor_guide_bg, bold = true })
 
   set("SignColumn", { fg = p.fg, bg = p.bg })
   set("FoldColumn", { fg = p.keyword, bg = p.bg })
@@ -153,19 +143,19 @@ function M.load()
   set("VisualNOS", { fg = p.menu_highlight_fg, bg = p.selection_editor_bg })
 
   set("Search", { fg = p.search_match_fg, bg = p.search_match_bg, bold = true })
-  set("IncSearch", { fg = p.tab_active_fg, bg = p.tab_active_bg, bold = true })
-  set("CurSearch", { fg = p.tab_active_fg, bg = p.tab_active_bg, bold = true })
+  set("IncSearch", { fg = p.menu_active_fg, bg = p.menu_active_bg, bold = true })
+  set("CurSearch", { fg = p.menu_active_fg, bg = p.menu_active_bg, bold = true })
 
   set("WinSeparator", { fg = p.win_separator_fg, bg = p.bg })
   set("VertSplit", { fg = p.win_separator_fg, bg = p.bg })
 
-  set("Whitespace", { fg = p.whitespace })
-  set("NonText", { fg = p.whitespace })
-  set("SpecialKey", { fg = p.whitespace })
+  set("Whitespace", { fg = p.muted_gray, ctermfg = 248 })
+  set("NonText", { link = "Whitespace" })
+  set("SpecialKey", { link = "Whitespace" })
   set("EndOfBuffer", { fg = p.bg })
   set("Conceal", { fg = p.inactive_cursor })
 
-  set("MatchParen", { fg = p.tab_active_fg, bg = p.tab_active_bg, bold = true })
+  set("MatchParen", { fg = p.menu_active_fg, bg = p.menu_active_bg, bold = true })
   set("MatchBackground", { reverse = true, cterm = { reverse = true } })
   set("MatchWord", { underline = true, cterm = { underline = true } })
   set("MatchWordCur", { underline = true, cterm = { underline = true } })
@@ -176,7 +166,7 @@ function M.load()
   set("Pmenu", { fg = p.menu_dropdown_fg, bg = p.menu_dropdown_bg })
   set("PmenuSel", { fg = p.menu_highlight_fg, bg = p.menu_highlight_bg, bold = true })
   set("PmenuBorder", { fg = p.split_separator_fg, bg = p.menu_dropdown_bg })
-  set("PmenuSbar", { bg = p.scrollbar_track_fg })
+  set("PmenuSbar", { bg = p.muted_gray, ctermbg = 248 })
   set("PmenuThumb", { bg = p.scrollbar_thumb_fg })
   set("WildMenu", { fg = p.menu_active_fg, bg = p.menu_active_bg, bold = true })
 
@@ -290,7 +280,7 @@ function M.load()
   set("Underlined", { underline = true })
   set("Ignore", { fg = p.inactive_cursor })
   set("Error", { fg = p.fg, bg = p.diff_remove_bg, bold = true })
-  set("Todo", { fg = p.tab_active_fg, bg = p.tab_active_bg, bold = true })
+  set("Todo", { fg = p.menu_active_fg, bg = p.menu_active_bg, bold = true })
 
   -----------------------------------------------------------------------------
   -- 6. Treesitter
@@ -365,7 +355,7 @@ function M.load()
   set("@tag.delimiter", { fg = p.operator })
 
   set("@markup.heading", { fg = p.func, bold = true })
-  set("@markup.heading.1", { fg = p.tab_active_bg, bold = true })
+  set("@markup.heading.1", { fg = p.func, bold = true })
   set("@markup.heading.2", { fg = p.keyword, bold = true })
   set("@markup.heading.3", { fg = p.type, bold = true })
   set("@markup.heading.4", { fg = p.constant, bold = true })
@@ -386,9 +376,9 @@ function M.load()
   -- Standard surfaces consumed by the theme-agnostic UI adapter:
   -- inactive tabs, the bufferline fill, the path bar, and the active tab
   -- remain visually distinct without exposing BufferLine-specific groups.
-  set("TabLine", { fg = p.inactive_cursor, bg = p.tab_inactive_surface_bg })
-  set("TabLineFill", { fg = p.inactive_cursor, bg = p.tab_inactive_surface_bg })
-  set("TabLineSel", { fg = p.tab_active_fg, bg = p.tab_active_bg, bold = false })
+  set("TabLine", { fg = p.muted_gray, bg = p.tab_strip_bg, ctermfg = 248, ctermbg = 236 })
+  set("TabLineFill", { link = "TabLine" })
+  set("TabLineSel", { link = "Normal" })
 
   -----------------------------------------------------------------------------
   -- 8. Heirline / Statusline / WinBar
@@ -425,9 +415,9 @@ function M.load()
   -----------------------------------------------------------------------------
   set("SnacksPicker", { fg = p.fg, bg = p.popup_bg })
   set("SnacksPickerBorder", { fg = p.split_separator_fg, bg = p.popup_bg })
-  set("SnacksPickerMatch", { fg = p.func, bold = true })
+  set("SnacksPickerMatch", { fg = p.func, ctermfg = 226, bold = true })
   set("SnacksPickerSelected", { fg = p.menu_highlight_fg, bg = p.menu_highlight_bg, bold = true })
-  set("SnacksPickerTitle", { fg = p.status_palette_fg, bg = p.status_palette_bg, bold = true })
+  set("SnacksPickerTitle", { fg = p.fg, bg = p.bg, ctermfg = 231, ctermbg = 16, bold = true })
 
   set("WhichKey", { fg = p.func, bold = true })
   set("WhichKeyGroup", { fg = p.keyword })
@@ -473,7 +463,7 @@ function M.load()
   set("cobolComment", { fg = "#929aa5", bg = p.bg, italic = true })
   set("cobolInlineComment", { fg = "#929aa5", bg = p.bg, italic = true })
   set("cobolNvimComment", { fg = "#929aa5", bg = p.bg, italic = true })
-  set("cobolTodo", { fg = p.tab_active_fg, bg = p.tab_active_bg, bold = true })
+  set("cobolTodo", { fg = p.menu_active_fg, bg = p.menu_active_bg, bold = true })
   set("cobolCopy", { fg = p.type, bg = p.bg, bold = true })
   set("cobolCopyName", { fg = p.type, bg = p.bg })
   set("cobolGoTo", { fg = p.diag_error_fg, bg = p.bg, bold = true })
@@ -486,7 +476,7 @@ function M.load()
   set("CobolRulerLineInd", { fg = "#4c78a8", bg = "NONE" })
   set("CobolRulerBase", { fg = p.inactive_cursor, bg = p.current_line_bg })
   set("CobolRulerSeq", { fg = p.inactive_cursor, bg = p.current_line_bg })
-  set("CobolRulerInd", { fg = p.tab_active_fg, bg = p.tab_active_bg, bold = true })
+  set("CobolRulerInd", { fg = p.menu_active_fg, bg = p.menu_active_bg, bold = true })
   set("CobolRulerAreaA", { fg = p.status_palette_fg, bg = p.status_palette_bg, bold = true })
   set("CobolRulerAreaB", { fg = p.string, bg = p.current_line_bg })
   set("CobolRulerIdent", { fg = p.diag_error_fg, bg = p.current_line_bg })
@@ -513,7 +503,7 @@ function M.load()
   -- 14. Satellite Scrollbar
   -----------------------------------------------------------------------------
   set("SatelliteBackground", { bg = "#25252a" }) -- 传统 UI 滚动条淡灰色背景轨道
-  set("SatelliteBar", { bg = p.tab_active_bg })  -- 滚动条滑块（高亮黄色）
+  set("SatelliteBar", { bg = p.func })  -- 滚动条滑块（高亮黄色）
   set("SatelliteCursor", { fg = p.fg })
 
   -----------------------------------------------------------------------------
@@ -564,7 +554,7 @@ function M.load()
   -- 17. nvim-ufo (Code Folding)
   -----------------------------------------------------------------------------
   set("UfoFoldedEllipsis", { fg = p.func, bold = true })
-  set("UfoPreviewThumb",   { bg = p.tab_active_bg })
+  set("UfoPreviewThumb",   { bg = p.func })
   set("UfoPreviewWinSpec", { bg = p.current_line_bg })
 
 end

@@ -48,6 +48,7 @@ local function get_theme_scrollbar_accent()
 end
 local theme_scrollbar_accent = get_theme_scrollbar_accent()
 local theme_scrollbar_fg = get("TabLineSel").fg
+local theme_scrollbar_track = vim.api.nvim_get_hl(0, { name = "SatelliteBackground", create = false })
 
 local minimum_text_contrast = 4.5
 
@@ -71,7 +72,7 @@ local function contrast_ratio(fg, bg)
 end
 
 local function integrated_chrome_theme()
-  return vim.g.colors_name == "high-contrast-plus"
+  return vim.g.colors_name == "default"
     or vim.g.colors_name == "oceanblack"
     or vim.g.colors_name == "oceanblack256"
 end
@@ -148,6 +149,7 @@ local function mix_colors(color_a, color_b, amount_b)
 end
 
 local function xterm_color(index)
+  if not index then return end
   if index >= 232 then
     local level = 8 + (index - 232) * 10
     return level * 65536 + level * 257
@@ -164,9 +166,9 @@ end
 
 local function integrated_inactive_tab_palette()
   local theme = vim.g.colors_name
-  if theme == "high-contrast-plus" then
-    local tab = get("TabLine")
-    return tab.bg or 0x242424, 0xaaaaaa
+  if theme == "default" then
+    local palette = require("theme.default").palette
+    return to_rgb(palette.tab_strip_bg), to_rgb(palette.muted_gray)
   elseif theme == "oceanblack" then
     return 0x103040, 0x87afd7
   elseif theme == "oceanblack256" then
@@ -174,8 +176,10 @@ local function integrated_inactive_tab_palette()
   end
 end
 
+local xterm_indices = {}
 local function nearest_xterm_color(color)
   if type(color) ~= "number" then return nil end
+  if xterm_indices[color] then return xterm_indices[color] end
   local best_index, best_distance = nil, math.huge
   local r, g, b = math.floor(color / 65536) % 256, math.floor(color / 256) % 256, color % 256
   for index = 16, 255 do
@@ -188,6 +192,7 @@ local function nearest_xterm_color(color)
       best_index, best_distance = index, distance
     end
   end
+  xterm_indices[color] = best_index
   return best_index
 end
 
@@ -272,25 +277,6 @@ local function title_bar_surfaces()
   }
 end
 
-local function pick_bg(...)
-  for _, group in ipairs({ ... }) do
-    local bg = get(group).bg
-    if bg and bg ~= 0 then
-      return bg
-    end
-  end
-  return get("Normal").bg
-end
-
-local function preferred_bg(name, ...)
-  local bg = get(name).bg
-  -- In Neovim, color index 0 is a valid explicit black, not “unset”.
-  if bg ~= nil then
-    return bg
-  end
-  return pick_bg(...)
-end
-
 local function pick_fg(...)
   for _, group in ipairs({ ... }) do
     local fg = get(group).fg
@@ -301,73 +287,53 @@ local function pick_fg(...)
   return get("Normal").fg
 end
 
+local function tab_style(fg, bg)
+  return { fg = fg, bg = bg, ctermfg = nearest_xterm_color(fg), ctermbg = nearest_xterm_color(bg) }
+end
+
+local function active_document_style(normal)
+  local win = vim.api.nvim_get_current_win()
+  local ns = vim.api.nvim_get_hl_ns({ winid = win })
+  local bg = document_background(normal)
+  if ns > 0 and vim.bo.buftype == "" and vim.api.nvim_win_get_config(win).relative == "" then
+    local local_normal = vim.api.nvim_get_hl(ns, { name = "Normal", link = false, create = false })
+    if local_normal.bg and local_normal.fg then normal, bg = local_normal, local_normal.bg end
+  end
+  return { fg = normal.fg or "NONE", bg = bg or "NONE", ctermfg = normal.ctermfg, ctermbg = normal.ctermbg, bold = false }
+end
+
 local function tab_palette()
   local normal = get("Normal")
-  local normal_fg = normal.fg
-  local normal_bg = document_background(normal)
+  local active = active_document_style(normal)
+  local light = vim.o.background == "light"
+  local normal_bg = document_background(normal) or (light and 0xffffff or 0x000000)
+  local normal_fg = normal.fg or (light and 0x000000 or 0xffffff)
   local fresh = vim.g.colors_name == "blue" and nostalgia_palette()
   local integrated = integrated_chrome_theme()
-  local doc_bg = document_background(normal)
   if fresh then
     local separator_bg = to_rgb(fresh.tab_separator_bg)
     local surface_bg = separator_bg
     local surface_fg = 0xaaaaaa
-    local active_bg = normal_bg
-    -- Markdown can link String to Constant instead of defining an fg itself.
-    -- Follow the Blue syntax color before falling back to Normal's yellow fg.
-    local active_fg = get("String").fg or get("Constant").fg or normal_fg
     return {
-      normal_fg = to_rgb(fresh.editor_fg),
-      normal_bg = normal_bg,
       fill_bg = separator_bg,
       surface_fg = surface_fg,
       surface_bg = surface_bg,
-      active_fg = active_fg,
-      active_bg = active_bg,
-      visible_fg = surface_fg,
-      visible_bg = separator_bg,
+      active = active,
       separator_fg = to_rgb(fresh.split_separator_fg),
-      scrollbar_bg = theme_scrollbar_accent or active_bg,
+      scrollbar_bg = theme_scrollbar_accent or normal_bg,
       scrollbar_misc_fg = normal_fg,
       scrollbar_misc_bg = normal_bg,
       -- Keep the context bar on its separate theme surface.
       winbar_fg = 0x00ffff,
       winbar_bg = normal_bg,
-      winbar_nc_fg = surface_fg,
-      winbar_nc_bg = surface_bg,
-      top_bold = false,
     }
   end
 
   local title_surfaces = title_bar_surfaces()
-  local surface_bg = title_surfaces.inactive_bg or preferred_bg("TabLine", "StatusLine", "CursorLine", "Normal")
-  local surface_fg = title_surfaces.inactive_fg or pick_fg("TabLine", "StatusLine", "Normal")
-  surface_fg, surface_bg = readable_pair(surface_fg, surface_bg, normal)
-
-  local fill_bg = title_surfaces.inactive_bg or preferred_bg("TabLineFill", "TabLine", "StatusLine", "Normal")
-  if contrast_ratio(surface_fg, fill_bg) < minimum_text_contrast then
-    fill_bg = surface_bg
-  end
-
-  local active = get("TabLineSel")
-  local active_bg = theme_scrollbar_accent or title_surfaces.active_bg or active.bg or surface_bg
-  if not integrated and type(active_bg) == "number" and active_bg == surface_bg then
-    -- Some stock schemes (notably `default` and `vim`) give TabLine and
-    -- TabLineSel the same surface. Lift the selected tab toward the text color
-    -- so it remains distinct without imposing a fixed accent on other themes.
-    active_bg = mix_colors(active_bg, normal_fg or active.fg or 0xffffff, 0.22) or active_bg
-  end
-  local active_fg = readable_foreground(active_bg, theme_scrollbar_fg, active.fg, normal_fg, normal_bg)
-
-  local visible_bg = title_surfaces.inactive_bg or pick_bg("CursorLine", "TabLine", "Normal")
-  local visible_fg = title_surfaces.inactive_fg or pick_fg("TabLine", "StatusLineNC", "NormalNC", "Normal")
-  visible_fg, visible_bg = readable_pair(visible_fg, visible_bg, normal)
-
-  if integrated then
-    local inactive_bg, inactive_fg = integrated_inactive_tab_palette()
-    surface_bg, fill_bg, active_bg, visible_bg = inactive_bg, inactive_bg, doc_bg, inactive_bg
-    surface_fg, active_fg, visible_fg = inactive_fg, normal_fg, inactive_fg
-  end
+  local tint = relative_luminance(normal_bg) >= 0.55 and 0x000000 or 0xffffff
+  local surface_bg = (integrated and title_surfaces.inactive_bg)
+    or mix_colors(normal_bg, tint, tint == 0 and 0.12 or 0.19)
+  local surface_fg = readable_foreground(surface_bg, integrated and title_surfaces.inactive_fg, normal_fg)
 
   local separator_fg = pick_fg("WinSeparator", "VertSplit", "NonText", "TabLine")
   local readable_separator, separator_ratio = readable_foreground(
@@ -380,64 +346,58 @@ local function tab_palette()
   if separator_ratio >= minimum_text_contrast then separator_fg = readable_separator else separator_fg = surface_fg end
 
   local winbar = get("WinBar")
-  local winbar_bg = integrated and doc_bg or winbar.bg or title_surfaces.active_bg or surface_bg
+  local winbar_bg = integrated and normal_bg or winbar.bg or title_surfaces.active_bg or surface_bg
   local winbar_fg = integrated and normal_fg or winbar.fg or title_surfaces.active_fg or surface_fg
   winbar_fg, winbar_bg = readable_pair(winbar_fg, winbar_bg, normal)
 
   return {
-    normal_fg = normal_fg,
-    normal_bg = normal_bg,
-    fill_bg = fill_bg,
+    fill_bg = surface_bg,
     surface_fg = surface_fg,
     surface_bg = surface_bg,
-    active_fg = active_fg,
-    active_bg = active_bg,
-    visible_fg = visible_fg,
-    visible_bg = visible_bg,
+    active = active,
     separator_fg = separator_fg,
-    scrollbar_bg = title_surfaces.scrollbar_bg or active_bg,
+    scrollbar_bg = title_surfaces.scrollbar_bg or normal_bg,
     winbar_fg = winbar_fg,
     winbar_bg = winbar_bg,
-    top_bold = false,
   }
 end
 
-function M.bufferline_highlights()
-  local p = tab_palette()
-  local trunc_marker_fg = get("Comment").fg or p.surface_fg
-  -- Keep the overflow count/arrow and the unused tail transparent; BufferLine's
-  -- defaults shade them separately, creating a dark patch after the last tab.
-  return {
-    fill = { fg = p.surface_fg, bg = "NONE" },
-    trunc_marker = { fg = trunc_marker_fg, bg = "NONE" },
-    background = { fg = p.surface_fg, bg = p.surface_bg },
-    buffer = { fg = p.surface_fg, bg = p.surface_bg },
-    buffer_visible = { fg = p.visible_fg, bg = p.visible_bg },
-    buffer_selected = { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold },
-    tab = { fg = p.visible_fg, bg = p.surface_bg },
-    tab_selected = { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold },
-    separator = { fg = p.separator_fg, bg = p.surface_bg },
-    separator_visible = { fg = p.separator_fg, bg = p.visible_bg },
-    separator_selected = { fg = p.active_bg, bg = p.active_bg },
-    modified = { fg = p.active_fg, bg = p.surface_bg },
-    modified_visible = { fg = p.active_fg, bg = p.visible_bg },
-    modified_selected = { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold },
-    close_button = { fg = p.visible_fg, bg = p.surface_bg },
-    close_button_visible = { fg = p.visible_fg, bg = p.visible_bg },
-    close_button_selected = { fg = p.active_fg, bg = p.active_bg },
-    numbers = { fg = p.surface_fg, bg = p.surface_bg },
-    numbers_visible = { fg = p.visible_fg, bg = p.visible_bg },
-    numbers_selected = { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold },
-    indicator_selected = { fg = p.active_bg, bg = p.active_bg },
-    indicator_visible = { fg = p.visible_bg, bg = p.visible_bg },
-    offset_separator = { fg = p.separator_fg, bg = p.surface_bg },
-    -- Duplicate prefix (directory shown when two files share the same name).
-    -- bufferline defaults bg to Normal.bg (black), which leaks as a dark
-    -- strip inside the active tab.  Match the surrounding tab surface.
-    duplicate_selected = { fg = p.active_fg, bg = p.active_bg, italic = true },
-    duplicate_visible  = { fg = p.visible_fg, bg = p.visible_bg, italic = true },
-    duplicate          = { fg = p.surface_fg, bg = p.surface_bg, italic = true },
+function M.bufferline_highlights(p)
+  p = p or tab_palette()
+  local inactive = tab_style(p.surface_fg, p.surface_bg)
+  local separator = tab_style(p.separator_fg, p.surface_bg)
+  local selected_padding = {
+    fg = p.active.bg, bg = p.active.bg, ctermfg = p.active.ctermbg, ctermbg = p.active.ctermbg,
   }
+  local duplicate = vim.tbl_extend("force", inactive, { italic = true })
+  return vim.deepcopy({
+    fill = inactive,
+    trunc_marker = inactive,
+    background = inactive,
+    buffer = inactive,
+    buffer_visible = inactive,
+    buffer_selected = p.active,
+    tab = inactive,
+    tab_selected = p.active,
+    separator = separator,
+    separator_visible = separator,
+    separator_selected = selected_padding,
+    modified = inactive,
+    modified_visible = inactive,
+    modified_selected = p.active,
+    close_button = inactive,
+    close_button_visible = inactive,
+    close_button_selected = p.active,
+    numbers = inactive,
+    numbers_visible = inactive,
+    numbers_selected = p.active,
+    indicator_selected = selected_padding,
+    indicator_visible = tab_style(p.surface_bg, p.surface_bg),
+    offset_separator = separator,
+    duplicate_selected = vim.tbl_extend("force", p.active, { italic = true }),
+    duplicate_visible = duplicate,
+    duplicate = duplicate,
+  }, true)
 end
 
 -- Snacks links the focused list row to Visual by default. Visual may have
@@ -453,8 +413,14 @@ function M.apply_picker_highlights()
   local preview_fg = normal.fg or float_fg
   if not float_bg then return end
 
-  -- Keep all left-pane sections and preview on the document-blue surface.
-  -- Preserve the Blue theme's popup foreground on picker borders.
+  vim.api.nvim_set_hl(0, "SnacksPickerTitle", { link = "FloatTitle", default = true })
+  if vim.g.colors_name == "default" then
+    for _, group in ipairs({ "InputTitle", "PreviewTitle", "ListTitle", "BoxTitle" }) do
+      vim.api.nvim_set_hl(0, "SnacksPicker" .. group, { link = "SnacksPickerTitle" })
+    end
+  end
+
+  -- Keep all left-pane sections and preview on the document surface.
   vim.api.nvim_set_hl(0, "SnacksPickerInput", { fg = float_fg, bg = document_bg })
   vim.api.nvim_set_hl(0, "SnacksPickerList", { fg = float_fg, bg = document_bg })
   for _, group in ipairs({ "SnacksPickerFooter", "SnacksPickerListFooter" }) do
@@ -676,12 +642,13 @@ function M.apply()
     set(0, "NeoTreeExpander", { fg = muted_fg, bg = "NONE", italic = true })
     set(0, "NeoTreeIndentMarker", { fg = muted_fg, bg = "NONE", italic = true })
   end
+  local inactive_tab = tab_style(p.surface_fg, p.surface_bg)
+  set(0, "TabLine", inactive_tab)
+  set(0, "TabLineFill", { link = "TabLine" })
+  set(0, "TabLineSel", p.active)
   if nostalgia then
     local status_text = normal.fg
     local status_bg = normal.bg
-    set(0, "TabLine", { fg = "#aaaaaa", bg = nostalgia.tab_separator_bg, bold = false })
-    set(0, "TabLineFill", { fg = "#aaaaaa", bg = nostalgia.tab_separator_bg, bold = false })
-    set(0, "TabLineSel", { fg = p.active_fg, bg = p.active_bg, bold = false })
     set(0, "FreshStatusLineNormal", M.fresh_normal_style())
     -- In Blue, let the statusline disappear into the document surface. All
     -- semantic segments use the document's base text colors as well.
@@ -693,15 +660,8 @@ function M.apply()
       set(0, name, { fg = status_text, bg = status_bg, bold = false })
     end
   elseif integrated_chrome_theme() then
-    -- These schemes keep their own document and syntax palettes. Their chrome
-    -- use document colors for the selected tab and bars, with a quieter
-    -- theme-specific surface behind inactive tabs.
-    local inactive_bg, inactive_fg = integrated_inactive_tab_palette()
-    set(0, "TabLine", { fg = inactive_fg, bg = inactive_bg, bold = false })
-    set(0, "TabLineFill", { fg = inactive_fg, bg = inactive_bg, bold = false })
-    set(0, "TabLineSel", { fg = normal.fg, bg = document_background(normal), bold = false })
     set(0, "TitleBar", { fg = normal.fg, bg = document_background(normal), bold = false })
-    set(0, "TitleBarNC", { fg = inactive_fg, bg = inactive_bg, bold = false })
+    set(0, "TitleBarNC", { fg = p.surface_fg, bg = p.surface_bg, bold = false })
     for _, name in ipairs({
       "FreshStatusLineNormal", "FreshStatusLineAccent", "FreshStatusLineGit",
       "FreshStatusLineNeutral", "FreshStatusLineWarning", "FreshStatusLineError",
@@ -713,18 +673,13 @@ function M.apply()
     local tab = get("TabLine")
     set(0, "FreshStatusLineGit", { fg = tab.fg or normal.fg, bg = tab.bg or normal.bg, bold = false })
   end
-  local title_surfaces = title_bar_surfaces()
   apply_cursor_guide_highlights()
   M.apply_completion_highlights()
   M.apply_picker_highlights()
   M.apply_menu_highlights()
-  local active_status = get("StatusLine")
-  local inactive_status = get("StatusLineNC")
-  -- Use the same theme-derived surface as the scrollbar and active tab.
-  local status_fg, status_bg = p.active_fg, p.scrollbar_bg or p.active_bg
-  if nostalgia then
-    status_fg, status_bg = normal.fg, document_background(normal)
-  elseif integrated_chrome_theme() then
+  local status_bg = p.scrollbar_bg
+  local status_fg = readable_foreground(status_bg, theme_scrollbar_fg, normal.fg, normal.bg)
+  if nostalgia or integrated_chrome_theme() then
     status_fg, status_bg = normal.fg, document_background(normal)
   end
   local status_nc_fg, status_nc_bg = status_fg, status_bg
@@ -745,42 +700,17 @@ function M.apply()
   set(0, "NeoTreeTabSeparatorInactive", { link = "BufferLineBuffer" })
   set(0, "NeoTreeTabSeparatorActive", { link = "BufferLineBufferSelected" })
 
-  set(0, "BufferLineFill", { fg = p.surface_fg, bg = "NONE" })
-  set(0, "BufferLineNewBuffer", { fg = p.normal_fg, bg = "NONE", bold = p.top_bold })
-  set(0, "BufferLineTruncMarker", { fg = get("Comment").fg or p.surface_fg, bg = "NONE" })
-  set(0, "BufferLineBackground", { fg = p.surface_fg, bg = p.surface_bg })
-  set(0, "BufferLineBuffer", { fg = p.surface_fg, bg = p.surface_bg })
-  set(0, "BufferLineBufferVisible", { fg = p.visible_fg, bg = p.visible_bg })
-  set(0, "BufferLineBufferSelected", { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold })
-  -- Bufferline keeps a one-cell indicator slot before every icon. Copy the
-  -- final tab backgrounds here so that slot cannot retain a stale/different
-  -- color after a theme change or delayed bufferline highlight generation.
-  local visible_tab_bg = get("BufferLineBufferVisible").bg or p.visible_bg
-  local selected_tab_bg = get("BufferLineBufferSelected").bg or p.active_bg
-  set(0, "BufferLineIndicatorVisible", { fg = visible_tab_bg, bg = visible_tab_bg })
-  set(0, "BufferLineIndicatorSelected", { fg = selected_tab_bg, bg = selected_tab_bg })
-  set(0, "BufferLineTab", { fg = p.visible_fg, bg = p.surface_bg })
-  set(0, "BufferLineTabSelected", { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold })
-  set(0, "BufferLineSeparator", { fg = p.separator_fg, bg = p.surface_bg })
-  set(0, "BufferLineSeparatorVisible", { fg = p.separator_fg, bg = p.visible_bg })
-  set(0, "BufferLineSeparatorSelected", { fg = p.active_bg, bg = p.active_bg })
-  set(0, "BufferLineModified", { fg = p.active_fg, bg = p.surface_bg })
-  set(0, "BufferLineModifiedVisible", { fg = p.active_fg, bg = p.visible_bg })
-  set(0, "BufferLineModifiedSelected", { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold })
-  set(0, "BufferLineCloseButton", { fg = p.visible_fg, bg = p.surface_bg })
-  set(0, "BufferLineCloseButtonVisible", { fg = p.visible_fg, bg = p.visible_bg })
-  set(0, "BufferLineCloseButtonSelected", { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold })
-  set(0, "BufferLineOffsetSeparator", { fg = p.separator_fg, bg = p.surface_bg })
-  -- Duplicate prefix: directory shown in tab when two buffers share the same
-  -- filename.  bufferline's default bg is Normal.bg (black); override it so
-  -- the prefix blends with its surrounding tab surface.
-  set(0, "BufferLineDuplicateSelected", { fg = p.active_fg,  bg = p.active_bg,  italic = true })
-  set(0, "BufferLineDuplicateVisible",  { fg = p.visible_fg, bg = p.visible_bg, italic = true })
-  set(0, "BufferLineDuplicate",         { fg = p.surface_fg, bg = p.surface_bg, italic = true })
+  set(0, "BufferLineNewBuffer", inactive_tab)
+  for name, style in pairs(M.bufferline_highlights(p)) do
+    local suffix = ("_" .. name):gsub("_(%l)", string.upper)
+    set(0, "BufferLine" .. suffix, style)
+  end
 
   -- Scrollbar (Satellite & nvim-scrollbar):
-  set(0, "SatelliteBackground", { bg = p.scrollbar_track_bg or p.fill_bg })
-  set(0, "SatelliteBar", { bg = p.scrollbar_bg })
+  local track = tab_style(nil, theme_scrollbar_track.bg or p.fill_bg)
+  track.ctermbg = theme_scrollbar_track.ctermbg or track.ctermbg
+  set(0, "SatelliteBackground", track)
+  set(0, "SatelliteBar", tab_style(nil, p.scrollbar_bg))
 
   set(0, "ScrollbarHandle", { fg = p.scrollbar_bg, bg = p.scrollbar_bg })
   set(0, "ScrollbarCursorHandle", { fg = p.scrollbar_bg, bg = p.scrollbar_bg })
@@ -809,11 +739,9 @@ function M.apply()
 
   for _, group in ipairs(vim.fn.getcompletion("BufferLineDevIcon", "highlight")) do
     if group:match("Selected$") then
-      set(0, group, { fg = p.active_fg, bg = p.active_bg, bold = p.top_bold })
-    elseif group:match("Visible$") or group:match("Inactive$") then
-      set(0, group, { fg = p.visible_fg, bg = p.visible_bg })
+      set(0, group, p.active)
     else
-      set(0, group, { fg = p.surface_fg, bg = p.surface_bg })
+      set(0, group, inactive_tab)
     end
   end
 
@@ -844,19 +772,18 @@ vim.api.nvim_create_autocmd("ColorScheme", {
     capture_menu_colors()
     theme_scrollbar_accent = get_theme_scrollbar_accent()
     theme_scrollbar_fg = get("TabLineSel").fg
+    theme_scrollbar_track = vim.api.nvim_get_hl(0, { name = "SatelliteBackground", create = false })
     vim.schedule(M.apply)
   end,
 })
 
--- bufferline dynamically creates BufferLineDevIcon* groups the first time a
--- new filetype is opened in a tab.  Those groups are built from bufferline's
--- internally-stored highlight table (frozen at setup time), so their bg may
--- not match the current theme.  Re-applying 100 ms after BufEnter gives
--- bufferline time to create the group before we overwrite it.
-vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter", "TabEnter" }, {
+-- Bufferline creates icon groups from its startup palette. Reapply after it
+-- creates them and after the current document's window-local palette changes.
+vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter", "WinEnter", "TabEnter", "FileType" }, {
   group = ui_group,
   callback = function()
-    vim.defer_fn(M.apply, 100)
+    local win = vim.api.nvim_get_current_win()
+    if vim.api.nvim_win_get_config(win).relative == "" then vim.defer_fn(M.apply, 100) end
   end,
 })
 

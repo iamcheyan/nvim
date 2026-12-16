@@ -3,7 +3,7 @@
 local this_file = debug.getinfo(1, "S").source:sub(2)
 local nvim_root = vim.fn.fnamemodify(this_file, ":h:h")
 vim.opt.runtimepath:prepend(nvim_root)
-local theme = dofile(nvim_root .. "/lua/theme/high-contrast-plus.lua")
+local theme = dofile(nvim_root .. "/lua/theme/default.lua")
 theme.load()
 local ui_highlights = require("config.ui_highlights")
 ui_highlights.apply()

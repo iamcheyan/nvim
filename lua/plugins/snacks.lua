@@ -24,14 +24,15 @@ local function picker_flag_title(picker)
   local function state(value)
     return value == "ON" and "SnacksPickerToggleOn" or "SnacksPickerToggleOff"
   end
+  local title_hl = "SnacksPickerTitle"
   return {
-    { " " .. ui.t(picker.title or "Files") .. " ", "FloatTitle" },
-    { "│", "FloatTitle" },
+    { " " .. ui.t(picker.title or "Files") .. " ", title_hl },
+    { "│", title_hl },
     { ui.t(" Hidden "), "SnacksPickerFooterText" },
     { hidden, state(hidden) },
     { ui.t("  Ignored "), "SnacksPickerFooterText" },
     { ignored, state(ignored) },
-    { " ", "FloatTitle" },
+    { " ", title_hl },
   }
 end
 
@@ -436,6 +437,19 @@ return {
           },
         },
         sources = {
+          colorschemes = {
+            finder = function()
+              local seen, items = {}, {}
+              for _, item in ipairs(require("snacks.picker.source.vim").colorschemes()) do
+                -- Runtimepath order keeps the configured scheme ahead of the bundled one.
+                if not seen[item.text] then
+                  seen[item.text] = true
+                  items[#items + 1] = item
+                end
+              end
+              return items
+            end,
+          },
           files = {
             hidden = false,
             config = function(opts)

@@ -36,7 +36,7 @@ end
 
 local tabs = ui.bufferline_highlights()
 local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
-assert(tabs.fill.bg == "NONE", "unused top-bar fill should remain transparent")
+assert(tabs.fill.bg == tabs.buffer.bg, "inactive tabs should blend into the strip")
 assert(tabs.buffer.bg == 0x0000aa and tabs.buffer.fg == 0xaaaaaa, "inactive tab should use the muted Blue surface")
 assert(tabs.buffer_selected.bg == normal.bg, "selected tab should blend into the document background")
 for _, name in ipairs({ "buffer", "buffer_visible", "buffer_selected" }) do
@@ -60,7 +60,7 @@ assert(vim.api.nvim_get_hl(0, { name = "ScrollbarHandle", link = false }).bg == 
 assert(vim.api.nvim_get_hl(0, { name = "SatelliteBackground", link = false }).bg == 0x0000aa, "satellite track should use the muted Blue surface")
 
 -- Runtime theme switching should keep the existing high-contrast theme legible too.
-vim.cmd.colorscheme("high-contrast-plus")
+vim.cmd.colorscheme("default")
 ui.apply()
 tabs = ui.bufferline_highlights()
 for _, name in ipairs({ "buffer", "buffer_visible", "buffer_selected" }) do
